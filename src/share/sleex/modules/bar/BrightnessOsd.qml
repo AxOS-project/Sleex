@@ -13,7 +13,7 @@ Revealer {
     Connections {
         target: root.brightnessMonitor ?? null
         function onBrightnessChanged() {
-            if (!root.brightnessMonitor?.ready) return
+            if (!root.brightnessMonitor?.ready || root.brightnessMonitor?.silentUpdate) return
             root.triggerOsd()
         }
     }

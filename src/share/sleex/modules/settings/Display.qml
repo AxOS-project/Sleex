@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell.Hyprland
+import Sleex.Core
 import Sleex.Services
 import "displaySettings" as DS
 import SleexUiKit.Appearance
@@ -49,6 +50,31 @@ ContentPage {
     ContentSection {
         title: qsTr("Brightness")
         icon: "brightness_medium"
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+
+            ConfigSwitch {
+                id: autoBrightnessSwitch
+                text: qsTr("Automatic Brightness")
+                enabled: AutoBrightness.available
+                opacity: enabled ? 1.0 : 0.5
+                checked: AutoBrightness.available && Config.options.display.autoBrightness
+                onClicked: {
+                    if (!AutoBrightness.available) return
+                    Config.options.display.autoBrightness = !Config.options.display.autoBrightness
+                }
+            }
+
+            StyledText {
+                visible: !AutoBrightness.available
+                text: qsTr("No ambient light sensor detected")
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                color: Appearance.colors.colSubtext
+                Layout.leftMargin: 4
+            }
+        }
 
         Repeater {
             model: Quickshell.screens

@@ -54,6 +54,7 @@ ShellRoot {
     property bool enableWallSelector: true
     property bool enableBackground: true
     property bool enableCornerPopup: true
+    property bool systemSleeping: false
 
     AppearanceBridge {} // Init the bridge to populate the Appearance singleton
 
@@ -70,6 +71,32 @@ ShellRoot {
         target: Config.options.appearance
         function onTransparencyChanged() {
             if (Config.loaded) syncHyprlandBlurRule()
+        }
+    }
+
+    Connections {
+        target: SuspendFader
+        function onPrepareForSleep(sleeping) {
+            systemSleeping = sleeping
+        }
+    }
+
+    Binding {
+        target: AutoBrightness
+        property: "enabled"
+        value: Config.options.display.autoBrightness && AutoBrightness.available
+    }
+
+    Binding {
+        target: AutoBrightness
+        property: "paused"
+        value: systemSleeping || GlobalStates.screenLocked || GlobalStates.screensaverActive
+    }
+
+    Connections {
+        target: AutoBrightness
+        function onBrightnessApplied(level) {
+            Brightness.syncBacklightBrightness(level)
         }
     }
 

@@ -317,6 +317,7 @@ Singleton {
         }
 
         property JsonObject display: JsonObject {
+            property bool autoBrightness: false
             property bool nightLightEnabled: true
             property bool nightLightAuto: true
             property string nightLightFrom: "19:00"

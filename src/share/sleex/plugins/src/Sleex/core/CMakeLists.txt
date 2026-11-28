@@ -5,6 +5,7 @@ qml_module(sleex-core
     SOURCES
         init.cpp init.hpp
         dpmsFade.cpp dpmsFade.hpp
+        autoBrightness.cpp autoBrightness.hpp
         plugin.cpp
     DEPENDENCIES
             Qt::Sql

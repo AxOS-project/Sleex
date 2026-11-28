@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
+import Sleex.Core
 
 /**
  * For managing brightness of monitors. Supports both brightnessctl and ddcutil.
@@ -45,6 +46,14 @@ Singleton {
         const monitor = getFocusedMonitor();
         if (monitor)
             monitor.setBrightness(b);
+    }
+
+    function syncBacklightBrightness(value: real): void {
+        for (let i = 0; i < monitors.length; i++) {
+            const m = monitors[i];
+            if (m && !m.isDdc)
+                m.syncExternalBrightness(value);
+        }
     }
 
     reloadableId: "brightness"
@@ -120,13 +129,14 @@ Singleton {
         readonly property string busNum: root.ddcMonitors.find(m => m.model === screen.model)?.busNum ?? ""
         property real brightness
         property bool ready: false
+        property bool silentUpdate: false
         property string _backendKey: ""
         property bool _initIsDdc: false
         property int _pendingPercent: -1
         property int _lastSentPercent: -1
 
         onBrightnessChanged: {
-            if (monitor.ready) {
+            if (monitor.ready && !monitor.silentUpdate) {
                 root.brightnessChanged();
             }
         }
@@ -168,12 +178,26 @@ Singleton {
             }
         }
 
+        function syncExternalBrightness(value: real): void {
+            value = Math.max(0.01, Math.min(1, value));
+            const rounded = Math.round(value * 100);
+            _lastSentPercent = rounded;
+            if (Math.abs(brightness - value) < 0.001)
+                return;
+            silentUpdate = true;
+            brightness = value;
+            silentUpdate = false;
+        }
+
         function setBrightness(value: real): void {
             value = Math.max(0.01, Math.min(1, value));
             const rounded = Math.round(value * 100);
             if (Math.round(brightness * 100) === rounded)
                 return;
             brightness = value;
+            if (!isDdc && AutoBrightness.enabled) {
+                AutoBrightness.notifyManualBrightness(value);
+            }
             _pendingPercent = rounded;
             _flushPendingBrightness();
         }

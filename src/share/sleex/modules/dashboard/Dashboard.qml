@@ -4,6 +4,7 @@ import qs.modules.common
 import SleexUiKit.Widgets
 import SleexUiKit.Functions
 import SleexUiKit.Appearance
+import Sleex.Core
 import Sleex.Utils
 import qs.modules.dashboard.quickToggles
 import QtQuick
@@ -334,6 +335,13 @@ Scope {
                                         }
 
                                         NightLight {}
+
+                                        Loader {
+                                            active: AutoBrightness.available
+                                            asynchronous: true
+                                            sourceComponent: AutoBrightnessToggle {}
+                                        }
+
                                         IdleInhibitor {}
                                     }
                                 }
