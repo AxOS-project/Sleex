@@ -19,7 +19,7 @@ constexpr int ANIM_DURATION_MS = 1200;
 
 constexpr double MIN_AUTO_BRIGHTNESS = 0.08;
 constexpr double MAX_BRIGHTNESS = 1.0;
-constexpr double MAX_LUX_REF = 600.0;
+constexpr double MAX_LUX_REF = 2000.0;
 
 constexpr double EMA_ALPHA = 0.25;
 constexpr double HYSTERESIS_THRESHOLD = 0.03;
