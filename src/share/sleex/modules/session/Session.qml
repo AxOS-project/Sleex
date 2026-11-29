@@ -63,153 +63,162 @@ Scope {
                 }
             }
 
-            ColumnLayout { // Content column
+            Rectangle { // Content background
                 anchors.centerIn: parent
-                spacing: 15
+                radius: Appearance.rounding.verylarge
+                color: Appearance.colors.colLayer0
+                implicitWidth: contentColumn.implicitWidth + 30 * 2
+                implicitHeight: contentColumn.implicitHeight + 30 * 2
 
-                Keys.onPressed: (event) => {
-                    if (event.key === Qt.Key_Escape) {
-                        sessionRoot.hide();
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 0
-                    StyledText { // Title
-                        Layout.alignment: Qt.AlignHCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        font.family: Appearance.font.family.title
-                        font.pixelSize: Appearance.font.pixelSize.title
-                        font.weight: Font.DemiBold
-                        text: qsTr("Session")
-                    }
-
-                    StyledText { // Small instruction
-                        Layout.alignment: Qt.AlignHCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        font.family: Appearance.font.family.title
-                        font.pixelSize: Appearance.font.pixelSize.normal
-                        text: qsTr("Arrow keys to navigate, Enter to select\nEsc or click anywhere to cancel")
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignHCenter
+                ColumnLayout { // Content column
+                    id: contentColumn
+                    anchors.centerIn: parent
                     spacing: 15
 
-                    RowLayout {
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Escape) {
+                            sessionRoot.hide();
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 0
+                        StyledText { // Title
+                            Layout.alignment: Qt.AlignHCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            font.family: Appearance.font.family.title
+                            font.pixelSize: Appearance.font.pixelSize.title
+                            font.weight: Font.DemiBold
+                            text: qsTr("Session")
+                        }
+
+                        StyledText { // Small instruction
+                            Layout.alignment: Qt.AlignHCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            font.family: Appearance.font.family.title
+                            font.pixelSize: Appearance.font.pixelSize.normal
+                            text: qsTr("Arrow keys to navigate, Enter to select\nEsc or click anywhere to cancel")
+                        }
+                    }
+
+                    ColumnLayout {
                         Layout.alignment: Qt.AlignHCenter
                         spacing: 15
 
-                        SessionActionButton {
-                            id: sessionLock
-                            focus: sessionRoot.visible
-                            buttonIcon: "lock"
-                            buttonText: qsTr("Lock")
-                            onClicked:  GlobalStates.screenLocked = true;
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.right: sessionSleep
-                            KeyNavigation.down: sessionHibernate
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 15
+
+                            SessionActionButton {
+                                id: sessionLock
+                                focus: sessionRoot.visible
+                                buttonIcon: "lock"
+                                buttonText: qsTr("Lock")
+                                onClicked:  GlobalStates.screenLocked = true;
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.right: sessionSleep
+                                KeyNavigation.down: sessionHibernate
+                            }
+                            SessionActionButton {
+                                id: sessionSleep
+                                buttonIcon: "dark_mode"
+                                buttonText: qsTr("Sleep")
+                                onClicked:  { PowerActions.suspend(); sessionRoot.hide() }
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.left: sessionLock
+                                KeyNavigation.right: sessionLogout
+                                KeyNavigation.down: sessionShutdown
+                            }
+                            SessionActionButton {
+                                id: sessionLogout
+                                buttonIcon: "logout"
+                                buttonText: qsTr("Logout")
+                                onClicked: { FhtcIpc.dispatch("quit"); sessionRoot.hide() }
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.left: sessionSleep
+                                KeyNavigation.right: sessionTaskManager
+                                KeyNavigation.down: sessionReboot
+                            }
+                            SessionActionButton {
+                                id: sessionTaskManager
+                                buttonIcon: "browse_activity"
+                                buttonText: qsTr("Task Manager")
+                                onClicked:  { Quickshell.execDetached(["bash", "-c", `${Config.options.apps.taskManager}`]); sessionRoot.hide() }
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.left: sessionLogout
+                                KeyNavigation.down: root.hasSystemd ? sessionFirmwareReboot : null
+                            }
                         }
-                        SessionActionButton {
-                            id: sessionSleep
-                            buttonIcon: "dark_mode"
-                            buttonText: qsTr("Sleep")
-                            onClicked:  { PowerActions.suspend(); sessionRoot.hide() }
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.left: sessionLock
-                            KeyNavigation.right: sessionLogout
-                            KeyNavigation.down: sessionShutdown
-                        }
-                        SessionActionButton {
-                            id: sessionLogout
-                            buttonIcon: "logout"
-                            buttonText: qsTr("Logout")
-                            onClicked: { FhtcIpc.dispatch("quit"); sessionRoot.hide() }
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.left: sessionSleep
-                            KeyNavigation.right: sessionTaskManager
-                            KeyNavigation.down: sessionReboot
-                        }
-                        SessionActionButton {
-                            id: sessionTaskManager
-                            buttonIcon: "browse_activity"
-                            buttonText: qsTr("Task Manager")
-                            onClicked:  { Quickshell.execDetached(["bash", "-c", `${Config.options.apps.taskManager}`]); sessionRoot.hide() }
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.left: sessionLogout
-                            KeyNavigation.down: root.hasSystemd ? sessionFirmwareReboot : null
+
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 15
+
+                            SessionActionButton {
+                                id: sessionHibernate
+                                buttonIcon: "downloading"
+                                buttonText: qsTr("Hibernate")
+                                onClicked: PowerActions.hibernate();
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.up: sessionLock
+                                KeyNavigation.right: sessionShutdown
+                            }
+                            SessionActionButton {
+                                id: sessionShutdown
+                                buttonIcon: "power_settings_new"
+                                buttonText: qsTr("Shutdown")
+                                onClicked: PowerActions.poweroff()
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.left: sessionHibernate
+                                KeyNavigation.right: sessionReboot
+                                KeyNavigation.up: sessionSleep
+                            }
+                            SessionActionButton {
+                                id: sessionReboot
+                                buttonIcon: "restart_alt"
+                                buttonText: qsTr("Reboot")
+                                onClicked: PowerActions.reboot();
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.left: sessionShutdown
+                                KeyNavigation.right: root.hasSystemd ? sessionFirmwareReboot : null
+                                KeyNavigation.up: sessionLogout
+                            }
+                            SessionActionButton {
+                                id: sessionFirmwareReboot
+                                visible: root.hasSystemd
+                                buttonIcon: "settings_applications"
+                                buttonText: qsTr("Reboot to firmware settings")
+                                onClicked: Quickshell.execDetached(["systemctl", "reboot", "--firmware-setup"]);
+                                onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
+                                KeyNavigation.up: sessionTaskManager
+                                KeyNavigation.left: sessionReboot
+                            }
                         }
                     }
 
-                    RowLayout {
+                    Rectangle {
                         Layout.alignment: Qt.AlignHCenter
-                        spacing: 15
+                        radius: Appearance.rounding.normal
+                        implicitHeight: sessionSubtitle.implicitHeight + 10 * 2
+                        implicitWidth: sessionSubtitle.implicitWidth + 15 * 2
+                        color: Appearance.colors.colTooltip
+                        clip: true
 
-                        SessionActionButton {
-                            id: sessionHibernate
-                            buttonIcon: "downloading"
-                            buttonText: qsTr("Hibernate")
-                            onClicked: PowerActions.hibernate();
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.up: sessionLock
-                            KeyNavigation.right: sessionShutdown
+                        Behavior on implicitWidth {
+                            animation: NumberAnimation {
+        duration: Appearance.animation.elementMove.duration
+        easing.type: Appearance.animation.elementMove.type
+        easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+    }
                         }
-                        SessionActionButton {
-                            id: sessionShutdown
-                            buttonIcon: "power_settings_new"
-                            buttonText: qsTr("Shutdown")
-                            onClicked: PowerActions.poweroff()
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.left: sessionHibernate
-                            KeyNavigation.right: sessionReboot
-                            KeyNavigation.up: sessionSleep
-                        }
-                        SessionActionButton {
-                            id: sessionReboot
-                            buttonIcon: "restart_alt"
-                            buttonText: qsTr("Reboot")
-                            onClicked: PowerActions.reboot();
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.left: sessionShutdown
-                            KeyNavigation.right: root.hasSystemd ? sessionFirmwareReboot : null
-                            KeyNavigation.up: sessionLogout
-                        }
-                        SessionActionButton {
-                            id: sessionFirmwareReboot
-                            visible: root.hasSystemd
-                            buttonIcon: "settings_applications"
-                            buttonText: qsTr("Reboot to firmware settings")
-                            onClicked: Quickshell.execDetached(["systemctl", "reboot", "--firmware-setup"]);
-                            onFocusChanged: { if (focus) sessionRoot.subtitle = buttonText }
-                            KeyNavigation.up: sessionTaskManager
-                            KeyNavigation.left: sessionReboot
-                        }
-                    }
-                }
 
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    radius: Appearance.rounding.normal
-                    implicitHeight: sessionSubtitle.implicitHeight + 10 * 2
-                    implicitWidth: sessionSubtitle.implicitWidth + 15 * 2
-                    color: Appearance.colors.colTooltip
-                    clip: true
-
-                    Behavior on implicitWidth {
-                        animation: NumberAnimation {
-    duration: Appearance.animation.elementMove.duration
-    easing.type: Appearance.animation.elementMove.type
-    easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
-}
-                    }
-
-                    StyledText {
-                        id: sessionSubtitle
-                        anchors.centerIn: parent
-                        color: Appearance.colors.colOnTooltip
-                        text: sessionRoot.subtitle
+                        StyledText {
+                            id: sessionSubtitle
+                            anchors.centerIn: parent
+                            color: Appearance.colors.colOnTooltip
+                            text: sessionRoot.subtitle
+                        }
                     }
                 }
             }

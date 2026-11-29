@@ -21,6 +21,7 @@ import qs.modules.dashboard
 import qs.modules.wallpaperSelector
 import qs.modules.background
 import qs.modules.lockscreen
+import qs.modules.screensaver
 import qs.modules.BatteryPopup
 import qs.modules.cornerPopup
 
@@ -54,6 +55,7 @@ ShellRoot {
     property bool enableWallSelector: true
     property bool enableBackground: true
     property bool enableCornerPopup: true
+    property bool systemSleeping: false
 
     AppearanceBridge {} // Init the bridge to populate the Appearance singleton
 
@@ -67,6 +69,32 @@ ShellRoot {
         target: Config.options.appearance
         function onTransparencyChanged() {
             if (Config.loaded) syncFhtcBlurRule()
+        }
+    }
+
+    Connections {
+        target: SuspendFader
+        function onPrepareForSleep(sleeping) {
+            systemSleeping = sleeping
+        }
+    }
+
+    Binding {
+        target: AutoBrightness
+        property: "enabled"
+        value: Config.options.display.autoBrightness && AutoBrightness.available
+    }
+
+    Binding {
+        target: AutoBrightness
+        property: "paused"
+        value: systemSleeping || GlobalStates.screenLocked || GlobalStates.screensaverActive
+    }
+
+    Connections {
+        target: AutoBrightness
+        function onBrightnessApplied(level) {
+            Brightness.syncBacklightBrightness(level)
         }
     }
 
@@ -102,4 +130,5 @@ ShellRoot {
     LazyLoader { active: enableBackground; component: Background {} }
     LazyLoader { active: enableCornerPopup; component: CornerPopup {} }
     LazyLoader { active: GlobalStates.screenLocked; component: Lock {}}
+    LazyLoader { active: GlobalStates.screensaverActive; component: Screensaver {} }
 }

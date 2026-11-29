@@ -183,6 +183,9 @@ Singleton {
             property bool enableWeatherWidget: true
             property real weatherX: 0
             property real weatherY: 0
+            property bool enableMediaWidget: true
+            property real mediaX: 0
+            property real mediaY: 0
             property bool widgetsLocked: false
             property bool showGrid: true
         }
@@ -257,6 +260,17 @@ Singleton {
             }
         }
 
+        property JsonObject screensaver: JsonObject {
+            property string backgroundMode: "aura" // "black", "aura", "shapes", "particles", "diaporama"
+            property bool enableVisualizer: true
+            property bool enableWeather: true
+            property bool enableMedia: true
+            property int moveInterval: 60 // seconds
+            property string diaporamaPath: "/usr/share/backgrounds/sleex/"
+            property int diaporamaInterval: 30 // seconds
+            property int diaporamaScrimOpacity: 70 // 0 to 100 (%)
+        }
+
         property JsonObject notifications: JsonObject {
             property string position: "top-right" // top-left, top-center, top-right, bottom not supported
         }
@@ -303,6 +317,7 @@ Singleton {
         }
 
         property JsonObject display: JsonObject {
+            property bool autoBrightness: false
             property bool nightLightEnabled: true
             property bool nightLightAuto: true
             property string nightLightFrom: "19:00"
