@@ -167,6 +167,8 @@ Singleton {
         property JsonObject background: JsonObject {
             property bool enableClock: true // Whether to show the clock
             property string clockMode: "light" // "dark" or "light"
+            property string clockFormat: "digital" // "digital" or "analog"
+            property bool showClockDate: true
             property real clockX: 1395
             property real clockY: 355
             property bool showWatermark: true // Whether to show the watermark

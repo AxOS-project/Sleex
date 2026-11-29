@@ -28,39 +28,59 @@ AbstractWidget {
     y: (Config.options.background.clockY || (screenHeight / 2)) - implicitHeight / 2
     draggable: true
 
+    readonly property bool isAnalog: Config.options.background.clockFormat === "analog"
+
     function commitPosition() {
         Config.options.background.clockX = clockWidget.x + clockWidget.implicitWidth / 2
         Config.options.background.clockY = clockWidget.y + clockWidget.implicitHeight / 2
     }
 
-    implicitWidth: clockColumn.implicitWidth
-    implicitHeight: clockColumn.implicitHeight
-    
-    ColumnLayout {
-        id: clockColumn
+    implicitWidth: clockLoader.status === Loader.Ready && clockLoader.item ? clockLoader.item.implicitWidth : 0
+    implicitHeight: clockLoader.status === Loader.Ready && clockLoader.item ? clockLoader.item.implicitHeight : 0
+
+    Loader {
+        id: clockLoader
         anchors.centerIn: parent
-        spacing: -5
+        sourceComponent: clockWidget.isAnalog ? analogClockComponent : digitalClockComponent
+    }
 
-        StyledText {
-            Layout.fillWidth: true
-            horizontalAlignment: clockWidget.textHorizontalAlignment
-            font.family: Config.options.background.clockFontFamily ?? "Sans Serif"
-            font.pixelSize: 95 * Config.options.background.clockSizeMultiplier
-            color: Config.options.background.textColor ?? textColor
-            style: Text.Raised
-            styleColor: Appearance.colors.colShadow
-            text: DateTime.time
+    Component {
+        id: digitalClockComponent
+
+        ColumnLayout {
+            spacing: -5
+
+            StyledText {
+                Layout.fillWidth: true
+                horizontalAlignment: clockWidget.textHorizontalAlignment
+                font.family: Config.options.background.clockFontFamily ?? "Sans Serif"
+                font.pixelSize: 95 * Config.options.background.clockSizeMultiplier
+                color: Config.options.background.textColor ?? clockWidget.textColor
+                style: Text.Raised
+                styleColor: Appearance.colors.colShadow
+                text: DateTime.time
+            }
+
+            StyledText {
+                visible: Config.options.background.showClockDate
+                Layout.fillWidth: true
+                horizontalAlignment: clockWidget.textHorizontalAlignment
+                font.family: Config.options.background.clockFontFamily ?? "Sans Serif"
+                font.pixelSize: 25 * Config.options.background.clockSizeMultiplier
+                color: Config.options.background.textColor ?? clockWidget.textColor
+                style: Text.Raised
+                styleColor: Appearance.colors.colShadow
+                text: DateTime.date
+            }
         }
+    }
 
-        StyledText {
-            Layout.fillWidth: true
-            horizontalAlignment: clockWidget.textHorizontalAlignment
-            font.family: Config.options.background.clockFontFamily ?? "Sans Serif"
-            font.pixelSize: 25 * Config.options.background.clockSizeMultiplier
-            color: Config.options.background.textColor ?? textColor
-            style: Text.Raised
-            styleColor: Appearance.colors.colShadow
-            text: DateTime.date
+    Component {
+        id: analogClockComponent
+
+        AnalogClock {
+            sizeMultiplier: clockWidget.clockSizeMultiplier
+            showDate: Config.options.background.showClockDate
         }
     }
 

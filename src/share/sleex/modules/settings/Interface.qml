@@ -495,6 +495,7 @@ ContentPage {
 
             ContentSubsection {
                 title: "Clock mode"
+                visible: Config.options.background.clockFormat !== "analog"
 
                 ConfigSelectionArray {
                     currentValue: Config.options.background.clockMode
@@ -510,7 +511,31 @@ ContentPage {
             }
 
             ContentSubsection {
+                title: "Clock format"
+
+                ConfigSelectionArray {
+                    currentValue: Config.options.background.clockFormat
+                    configOptionName: "background.clockFormat"
+                    onSelected: (newValue) => {
+                        Config.options.background.clockFormat = newValue;
+                    }
+                    options: [
+                        {"value": "digital", "displayName": "Digital"},
+                        {"value": "analog", "displayName": "Analog"}
+                    ]
+                }
+            }
+
+            ConfigSwitch {
+                text: "Show clock date"
+                checked: Config.options.background.showClockDate
+                onClicked: checked = !checked;
+                onCheckedChanged: Config.options.background.showClockDate = checked;
+            }
+
+            ContentSubsection {
                 title: "Clock Font"
+                visible: Config.options.background.clockFormat !== "analog"
 
                 StyledComboBox {
                     id: fontComboBox
