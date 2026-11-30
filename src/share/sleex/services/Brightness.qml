@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
+import Sleex.Fhtc
 import Sleex.Core
 
 /**
@@ -26,7 +27,7 @@ Singleton {
     }
 
     function getFocusedMonitor(): var {
-        const focusedName = Hyprland.focusedMonitor?.name;
+        const focusedName = FhtcMonitors.activeMonitorName;
         return focusedName ? monitors.find(m => focusedName === m.screen.name) : undefined;
     }
 
