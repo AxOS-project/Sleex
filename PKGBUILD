@@ -9,7 +9,7 @@ depends=(
   # Backlight
   'hyprsunset' 'geoclue' 'brightnessctl' 'ddcutil'
   # Basic
-  "axel" "bc" "coreutils" "cliphist" "cmake" "curl" "rsync" "wget" "ripgrep" "jq" "meson" "xdg-user-dirs" "foot" "power-profiles-daemon" "mission-center" "kvantum" "inotify-tools" "lm_sensors" "qt5ct" "qt6ct" "sqlite"
+  "axel" "bc" "coreutils" "cliphist" "cmake" "curl" "rsync" "wget" "ripgrep" "jq" "meson" "xdg-user-dirs" "foot" "power-profiles-daemon" "mission-center" "kvantum" "inotify-tools" "lm_sensors" "qt5ct" "qt6ct" "sqlite" 'wlr-dpms-git' 'libqalculate'
   # Cursor
   "bibata-cursor-theme-bin"
   # Fonts & Themes
@@ -21,7 +21,7 @@ depends=(
   # Portal
   'xdg-desktop-portal'
   # Python deps
-  'clang' 'uv' 'gtk4' 'libadwaita' 'libsoup3' 'libportal-gtk4' 'gobject-introspection' 'sassc' 'python-setproctitle' 'python-pywayland'
+  'clang' 'uv' 'gtk4' 'libadwaita' 'libsoup3' 'libportal-gtk4' 'gobject-introspection' 'sassc' 'python-setproctitle' 'python-pywayland' 'python-pillow' 'python-materialyoucolor'
   # Screencast/Screenrecord
   'hyprshot' 'ksnip' 'wf-recorder' 'slurp' 'grim' 'tesseract' 'tesseract-data-eng'
   # Tools
