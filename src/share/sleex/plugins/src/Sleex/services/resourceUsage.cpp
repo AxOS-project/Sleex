@@ -38,51 +38,26 @@ void ResourceMonitor::onTimeout() {
 
 void ResourceMonitor::updateMemory() {
     // use sysinfo(2) — very cheap
-    struct sysinfo info;
-    if (sysinfo(&info) == 0) {
-        unsigned long long mem_unit = info.mem_unit ? info.mem_unit : 1;
+    QFile f("/proc/meminfo");
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const QByteArray all = f.readAll();
+        auto getVal = [&](const char* key) -> double {
+            int idx = all.indexOf(key);
+            if (idx < 0) return 0.0;
+            const char* start = all.constData() + idx + strlen(key);
+            unsigned long long v = 0;
+            sscanf(start, "%llu", &v);
+            return static_cast<double>(v); // Already in KiB!
+        };
 
-        unsigned long long total = info.totalram * mem_unit;
-        unsigned long long free  = info.freeram * mem_unit;
-        unsigned long long buffers = info.bufferram * mem_unit;
-        unsigned long long shared  = info.sharedram * mem_unit;
-
-        unsigned long long available = qMin(free + buffers + shared, total);
-
-        m_memoryTotal = static_cast<double>(total) / 1024.0;
-        m_memoryFree = static_cast<double>(available) / 1024.0;
-
-        m_swapTotal = static_cast<double>(info.totalswap * mem_unit) / 1024.0;
-        m_swapFree = static_cast<double>(info.freeswap  * mem_unit) / 1024.0;
+        m_memoryTotal = getVal("MemTotal:");
+        m_memoryFree  = getVal("MemAvailable:"); 
+        m_swapTotal   = getVal("SwapTotal:");
+        m_swapFree    = getVal("SwapFree:");
 
         emit memoryChanged();
         return;
     }
-
-
-    // fallback: read /proc/meminfo (rare)
-    QFile f("/proc/meminfo");
-    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) return;
-    const QByteArray all = f.readAll();
-    auto getVal = [&](const char* key) -> unsigned long long {
-        int idx = all.indexOf(key);
-        if (idx < 0) return 0;
-        // read following number
-        const char* start = all.constData() + idx + strlen(key);
-        unsigned long long v = 0;
-        sscanf(start, "%llu", &v);
-        return v;
-    };
-    unsigned long long total = getVal("MemTotal:");
-    unsigned long long avail = getVal("MemAvailable:");
-    unsigned long long swapTot = getVal("SwapTotal:");
-    unsigned long long swapFree = getVal("SwapFree:");
-
-    m_memoryTotal = total > 0 ? static_cast<double>(total) : 1.0;
-    m_memoryFree = avail;
-    m_swapTotal = swapTot > 0 ? static_cast<double>(swapTot) : 1.0;
-    m_swapFree = swapFree;
-    emit memoryChanged();
 }
 
 void ResourceMonitor::updateCpu() {
@@ -126,17 +101,61 @@ void ResourceMonitor::updateCpu() {
 
 void ResourceMonitor::discoverTemperaturePath() {
     QDir d("/sys/class/hwmon");
-    for (const QFileInfo &fi : d.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        QString p = fi.filePath() + "/temp1_input";
-        if (QFileInfo::exists(p)) { m_temperaturePath = p; return; }
+    const auto entries = d.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
+
+    auto readTrimmed = [](const QString &path) -> QString {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly | QIODevice::Text)
+                   ? QString::fromUtf8(f.readAll()).trimmed()
+                   : QString();
+    };
+
+    // Priority list: AMD (k10temp / zenpower), Intel (coretemp), generic ACPI fallback
+    const QStringList preferredDrivers = {"k10temp", "zenpower", "coretemp", "acpitz"};
+
+    for (const QString &targetDriver : preferredDrivers) {
+        for (const QFileInfo &fi : entries) {
+            QString hwmonPath = fi.filePath();
+            if (readTrimmed(hwmonPath + "/name") != targetDriver) continue;
+
+            // For AMD (k10temp/zenpower), explicitly hunt for Tctl or Tdie
+            // because temp1_input isn't guaranteed to be the primary die temp on all Ryzen chips
+            if (targetDriver == "k10temp" || targetDriver == "zenpower") {
+                for (int i = 1; i <= 8; ++i) {
+                    QString label = readTrimmed(QString("%1/temp%2_label").arg(hwmonPath).arg(i));
+                    if (label == "Tctl" || label == "Tdie") {
+                        QString candidate = QString("%1/temp%2_input").arg(hwmonPath).arg(i);
+                        if (QFileInfo::exists(candidate)) {
+                            m_temperaturePath = candidate;
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // For coretemp (temp1_input is Package id 0) or acpitz, temp1_input is right
+            QString candidate = hwmonPath + "/temp1_input";
+            if (QFileInfo::exists(candidate)) {
+                m_temperaturePath = candidate;
+                return;
+            }
+        }
     }
 
-    // fallback
+    // Fallback: thermal_zone (look for x86_pkg_temp first, then anything valid)
+    QString firstValidZone;
     for (int i = 0; i < 16; ++i) {
-        QString p = QString("/sys/class/thermal/thermal_zone%1/temp").arg(i);
-        QFile f(p);
-        if (f.open(QIODevice::ReadOnly)) { m_temperaturePath = p; return; }
+        QString zoneDir = QString("/sys/class/thermal/thermal_zone%1").arg(i);
+        QString tempFile = zoneDir + "/temp";
+        if (!QFileInfo::exists(tempFile)) continue;
+
+        if (readTrimmed(zoneDir + "/type") == "x86_pkg_temp") {
+            m_temperaturePath = tempFile;
+            return;
+        }
+        if (firstValidZone.isEmpty()) firstValidZone = tempFile;
     }
+    m_temperaturePath = firstValidZone;
 }
 
 
