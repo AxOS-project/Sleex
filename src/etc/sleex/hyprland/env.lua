@@ -19,6 +19,7 @@ hl.env("QT_QPA_PLATFORM", "wayland")
 hl.env("SDL_VIDEODRIVER", "wayland")
 hl.env("CLUTTER_BACKEND", "wayland")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
+hl.env("MOZ_WAKE_LOCK_TYPE", "WaylandIdleInhibit")
 
 ------------- Screen tearing -------------
 -- hl.env("WLR_DRM_NO_ATOMIC", "1")
