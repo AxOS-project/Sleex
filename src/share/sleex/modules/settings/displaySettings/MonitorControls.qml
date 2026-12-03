@@ -28,7 +28,7 @@ ContentSection {
     readonly property string currentMode: {
         if (pendingChanges && pendingChanges.map[root.selectedMonitorName] && pendingChanges.map[root.selectedMonitorName].mode !== undefined)
             return pendingChanges.map[root.selectedMonitorName].mode
-        return currentMon ? (currentMon.width + "x" + currentMon.height) : ""
+        return currentMon ? currentMon.currentMode : ""
     }
 
     readonly property string currentMirror: {
@@ -40,8 +40,8 @@ ContentSection {
     readonly property var availableModesList: {
         if (!currentMon) return []
         let modes = currentMon.availableModes ? [...currentMon.availableModes] : []
-        const cur = currentMon.width + "x" + currentMon.height
-        if (cur !== "0x0" && cur !== "" && modes.indexOf(cur) === -1) {
+        const cur = currentMon.currentMode
+        if (cur && cur !== "" && modes.indexOf(cur) === -1) {
             modes.unshift(cur)
         }
         return modes
@@ -66,7 +66,7 @@ ContentSection {
         const modes = availableModesList
         if (modes.length > 0) {
             const modeIdx = modes.indexOf(currentMode)
-            resCombo.currentIndex = (modeIdx >= 0) ? modeIdx : 0
+            modeCombo.currentIndex = (modeIdx >= 0) ? modeIdx : 0
         }
 
         const mirrors = availableMirrorList
@@ -129,20 +129,20 @@ ContentSection {
         }
     }
 
-    // 2. Resolution
+    // 2. Mode
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
 
         StyledText {
-            text: qsTr("Resolution")
+            text: qsTr("Mode")
             font.pixelSize: Appearance.font.pixelSize.small
             color: Appearance.colors.colOnSecondaryContainer
             Layout.fillWidth: true
         }
 
         IconComboBox {
-            id: resCombo
+            id: modeCombo
             icon: "tv"
             model: root.availableModesList
             onModelChanged: root.syncControls()

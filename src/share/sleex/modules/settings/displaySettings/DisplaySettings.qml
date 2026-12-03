@@ -26,6 +26,22 @@ Item {
     }
     property alias  pendingChanges: pendingChanges
 
+    function parseMode(modeStr) {
+        if (!modeStr) return null
+        const atParts = String(modeStr).split("@")
+        const dims = atParts[0].split("x")
+        if (dims.length !== 2) return null
+        const w = parseInt(dims[0], 10)
+        const h = parseInt(dims[1], 10)
+        if (!w || !h || w <= 0 || h <= 0) return null
+        let rr = 0
+        if (atParts.length > 1) {
+            const parsedRr = parseFloat(atParts[1])
+            if (!isNaN(parsedRr) && parsedRr > 0) rr = parsedRr
+        }
+        return { width: w, height: h, refreshRate: rr }
+    }
+
     // Auto-select focused monitor or first monitor on startup
     function ensureSelectedMonitor() {
         if (!Monitors.monitors || Monitors.monitors.length === 0) {
@@ -126,7 +142,7 @@ Item {
 
                 const posChanged = (normX !== m.x || normY !== m.y)
                 const scaleChanged = (p.scale !== undefined && Math.abs(p.scale - m.scale) > 0.001)
-                const modeChanged = (p.mode !== undefined && p.mode !== (m.width + "x" + m.height))
+                const modeChanged = (p.mode !== undefined && p.mode !== m.currentMode)
                 const mirrorChanged = (p.mirror !== undefined && p.mirror !== m.mirrorOf)
 
                 if (hasPending || posChanged || scaleChanged || modeChanged || mirrorChanged) {
@@ -162,10 +178,10 @@ Item {
             let pw = m.width
             let ph = m.height
             if (p.mode) {
-                const parts = p.mode.split("x")
-                if (parts.length === 2) {
-                    pw = parseInt(parts[0]) || m.width
-                    ph = parseInt(parts[1]) || m.height
+                const parsed = root.parseMode(p.mode)
+                if (parsed) {
+                    pw = parsed.width
+                    ph = parsed.height
                 }
             }
 
@@ -337,18 +353,26 @@ Item {
                         realWidth: {
                             const p = pendingChanges.map[modelData.name]
                             if (p && p.mode) {
-                                const parts = p.mode.split("x")
-                                if (parts.length === 2) return parseInt(parts[0]) || modelData.width
+                                const parsed = root.parseMode(p.mode)
+                                if (parsed) return parsed.width
                             }
                             return modelData.width
                         }
                         realHeight: {
                             const p = pendingChanges.map[modelData.name]
                             if (p && p.mode) {
-                                const parts = p.mode.split("x")
-                                if (parts.length === 2) return parseInt(parts[1]) || modelData.height
+                                const parsed = root.parseMode(p.mode)
+                                if (parsed) return parsed.height
                             }
                             return modelData.height
+                        }
+                        realRefreshRate: {
+                            const p = pendingChanges.map[modelData.name]
+                            if (p && p.mode) {
+                                const parsed = root.parseMode(p.mode)
+                                if (parsed && parsed.refreshRate > 0) return parsed.refreshRate
+                            }
+                            return modelData.refreshRate
                         }
                         realScale: {
                             const p = pendingChanges.map[modelData.name]

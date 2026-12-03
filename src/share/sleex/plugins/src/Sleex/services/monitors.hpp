@@ -31,6 +31,7 @@ class MonitorInfo : public QObject {
     Q_PROPERTY(QString      model          READ model          NOTIFY changed)
     Q_PROPERTY(QString      description    READ description    NOTIFY changed)
     Q_PROPERTY(QStringList  availableModes READ availableModes NOTIFY changed)
+    Q_PROPERTY(QString      currentMode    READ currentMode    NOTIFY changed)
     Q_PROPERTY(QString      mirrorOf       READ mirrorOf       NOTIFY changed)
 
 public:
@@ -49,12 +50,16 @@ public:
     QString     model()          const { return m_model; }
     QString     description()    const { return m_description; }
     QStringList availableModes() const { return m_availableModes; }
+    QString     currentMode()    const { return m_currentMode; }
     QString     mirrorOf()       const { return m_mirrorOf; }
+
+    static bool parseModeString(const QString &mode, int &width, int &height, double &refreshRate);
 
     void setX(int x) { if (m_x != x) { m_x = x; emit changed(); } }
     void setY(int y) { if (m_y != y) { m_y = y; emit changed(); } }
-    void setWidth(int w) { if (m_width != w) { m_width = w; emit changed(); } }
-    void setHeight(int h) { if (m_height != h) { m_height = h; emit changed(); } }
+    void setWidth(int w);
+    void setHeight(int h);
+    void setRefreshRate(double rr);
     void setScale(double scale) { if (m_scale != scale) { m_scale = scale; emit changed(); } }
     void setMirrorOf(const QString &mirror) { if (m_mirrorOf != mirror) { m_mirrorOf = mirror; emit changed(); } }
 
@@ -88,6 +93,7 @@ public:
         m_description    = make.isEmpty()
                                ? name
                                : QStringLiteral("%1 (%2 %3)").arg(name, make, model);
+        updateCurrentMode();
         emit changed();
     }
 
@@ -95,6 +101,8 @@ signals:
     void changed();
 
 private:
+    void updateCurrentMode();
+
     QString     m_name;
     int         m_x           = 0;
     int         m_y           = 0;
@@ -108,6 +116,7 @@ private:
     QString     m_model;
     QString     m_description;
     QStringList m_availableModes;
+    QString     m_currentMode;
     QString     m_mirrorOf;
 };
 

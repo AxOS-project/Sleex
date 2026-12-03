@@ -4,12 +4,108 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <QTextStream>
 #include <QStandardPaths>
 #include <QDir>
 
 namespace sleex::services {
+
+bool MonitorInfo::parseModeString(const QString &mode, int &width, int &height, double &refreshRate)
+{
+    const QString trimmed = mode.trimmed();
+    if (trimmed.isEmpty()) return false;
+
+    const QStringList atParts = trimmed.split(QLatin1Char('@'));
+    if (atParts.size() > 2) return false;
+
+    const QStringList dims = atParts[0].trimmed().split(QLatin1Char('x'));
+    if (dims.size() != 2) return false;
+
+    bool wOk = false, hOk = false;
+    const int w = dims[0].trimmed().toInt(&wOk);
+    const int h = dims[1].trimmed().toInt(&hOk);
+    if (!wOk || !hOk || w <= 0 || h <= 0) return false;
+
+    double rr = qQNaN();
+    if (atParts.size() == 2) {
+        QString rrStr = atParts[1].trimmed();
+        if (rrStr.endsWith(QStringLiteral("hz"), Qt::CaseInsensitive)) {
+            rrStr.chop(2);
+            rrStr = rrStr.trimmed();
+        }
+        bool rrOk = false;
+        rr = rrStr.toDouble(&rrOk);
+        if (!rrOk || rr <= 0.0) return false;
+    }
+
+    width = w;
+    height = h;
+    refreshRate = rr;
+    return true;
+}
+
+void MonitorInfo::updateCurrentMode()
+{
+    if (m_width <= 0 || m_height <= 0) {
+        m_currentMode.clear();
+        return;
+    }
+
+    QString bestMatch;
+    double bestDiff = std::numeric_limits<double>::max();
+
+    for (const QString &mode : std::as_const(m_availableModes)) {
+        int mw = 0, mh = 0;
+        double mrr = qQNaN();
+        if (!parseModeString(mode, mw, mh, mrr)) continue;
+        if (mw == m_width && mh == m_height && !std::isnan(mrr)) {
+            const double diff = std::abs(mrr - m_refreshRate);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                bestMatch = mode;
+            }
+        }
+    }
+
+    if (!bestMatch.isEmpty() && bestDiff <= 0.1) {
+        m_currentMode = bestMatch;
+    } else {
+        m_currentMode = QStringLiteral("%1x%2@%3Hz")
+                            .arg(m_width)
+                            .arg(m_height)
+                            .arg(m_refreshRate, 0, 'f', 2);
+    }
+}
+
+void MonitorInfo::setWidth(int w)
+{
+    if (m_width != w) {
+        m_width = w;
+        updateCurrentMode();
+        emit changed();
+    }
+}
+
+void MonitorInfo::setHeight(int h)
+{
+    if (m_height != h) {
+        m_height = h;
+        updateCurrentMode();
+        emit changed();
+    }
+}
+
+void MonitorInfo::setRefreshRate(double rr)
+{
+    if (std::abs(m_refreshRate - rr) > 1e-6) {
+        m_refreshRate = rr;
+        updateCurrentMode();
+        emit changed();
+    }
+}
 
 Monitors::Monitors(QObject *parent) : QObject(parent)
 {
@@ -219,11 +315,15 @@ void Monitors::applyChanges(const QVariantList &changes)
         if (m.contains(QStringLiteral("scale"))) mi->setScale(m[QStringLiteral("scale")].toDouble());
         if (m.contains(QStringLiteral("mirror"))) mi->setMirrorOf(m[QStringLiteral("mirror")].toString());
         if (m.contains(QStringLiteral("mode"))) {
-            QString mode = m[QStringLiteral("mode")].toString();
-            QStringList parts = mode.split(QLatin1Char('x'));
-            if (parts.size() == 2) {
-                mi->setWidth(parts[0].toInt());
-                mi->setHeight(parts[1].toInt());
+            const QString mode = m[QStringLiteral("mode")].toString();
+            int w = 0, h = 0;
+            double rr = qQNaN();
+            if (MonitorInfo::parseModeString(mode, w, h, rr)) {
+                mi->setWidth(w);
+                mi->setHeight(h);
+                if (!std::isnan(rr)) {
+                    mi->setRefreshRate(rr);
+                }
             }
         }
     }
@@ -251,19 +351,13 @@ void Monitors::applyScale(const QString &name, double scale)
 
 void Monitors::applyMode(const QString &name, const QString &mode)
 {
-    const QStringList parts = mode.split(QLatin1Char('x'));
-    if (parts.size() != 2) {
+    int w = 0, h = 0;
+    double rr = qQNaN();
+    if (!MonitorInfo::parseModeString(mode, w, h, rr)) {
         setError(QStringLiteral("Invalid mode string: ") + mode);
         return;
     }
-    bool wOk = false, hOk = false;
-    const int w = parts[0].toInt(&wOk);
-    const int h = parts[1].toInt(&hOk);
-    if (!wOk || !hOk || w <= 0 || h <= 0) {
-        setError(QStringLiteral("Invalid mode dimensions: ") + mode);
-        return;
-    }
-    applyRule(name, w, h, qQNaN(), -1, -1, qQNaN());
+    applyRule(name, w, h, rr, -1, -1, qQNaN());
 }
 
 void Monitors::applyMirror(const QString &name, const QString &mirrorTarget)
@@ -417,23 +511,45 @@ void Monitors::parseHyprctlOutput(const QByteArray &raw)
                                        ? QString()
                                        : rawMirror;
 
-        // availableModes: "1920x1080@60.01Hz" → strip @RR suffix → "1920x1080"
-        QStringList modes;
+        // availableModes: e.g. "1920x1080@60.01Hz"
+        struct ModeEntry {
+            QString label;
+            int width;
+            int height;
+            double refreshRate;
+        };
+        QList<ModeEntry> modeEntries;
+        QSet<QString> seenLabels;
+
         for (const QJsonValue &mv : o[QStringLiteral("availableModes")].toArray()) {
-            const QString res = mv.toString()
-                                  .section(QLatin1Char('@'), 0, 0)
-                                  .trimmed();
-            if (!res.isEmpty() && !modes.contains(res))
-                modes.append(res);
+            int mw = 0, mh = 0;
+            double mrr = qQNaN();
+            if (!MonitorInfo::parseModeString(mv.toString(), mw, mh, mrr)) continue;
+
+            const QString label = !std::isnan(mrr)
+                ? QStringLiteral("%1x%2@%3Hz").arg(mw).arg(mh).arg(mrr, 0, 'f', 2)
+                : QStringLiteral("%1x%2").arg(mw).arg(mh);
+
+            if (!seenLabels.contains(label)) {
+                seenLabels.insert(label);
+                modeEntries.append({ label, mw, mh, std::isnan(mrr) ? 0.0 : mrr });
+            }
         }
-        // Sort largest resolution first
-        std::sort(modes.begin(), modes.end(), [](const QString &a, const QString &b) {
-            auto px = [](const QString &s) {
-                const QStringList p = s.split(QLatin1Char('x'));
-                return (p.size() == 2) ? p[0].toInt() * p[1].toInt() : 0;
-            };
-            return px(a) > px(b);
+
+        // Sort largest resolution first, then highest refresh rate
+        std::sort(modeEntries.begin(), modeEntries.end(), [](const ModeEntry &a, const ModeEntry &b) {
+            const qint64 areaA = static_cast<qint64>(a.width) * a.height;
+            const qint64 areaB = static_cast<qint64>(b.width) * b.height;
+            if (areaA != areaB) return areaA > areaB;
+            if (a.width != b.width) return a.width > b.width;
+            return a.refreshRate > b.refreshRate;
         });
+
+        QStringList modes;
+        modes.reserve(modeEntries.size());
+        for (const ModeEntry &entry : std::as_const(modeEntries)) {
+            modes.append(entry.label);
+        }
 
         MonitorInfo *mi = existing.value(name, nullptr);
         if (!mi) mi = new MonitorInfo(this);

@@ -19,9 +19,10 @@ Item {
 
     property real realX:      monitorInfo ? monitorInfo.x : 0
     property real realY:      monitorInfo ? monitorInfo.y : 0
-    property real realWidth:  monitorInfo ? monitorInfo.width : 1920
-    property real realHeight: monitorInfo ? monitorInfo.height : 1080
-    property real realScale:  monitorInfo ? monitorInfo.scale : 1.0
+    property real realWidth:       monitorInfo ? monitorInfo.width : 1920
+    property real realHeight:      monitorInfo ? monitorInfo.height : 1080
+    property real realRefreshRate: monitorInfo ? monitorInfo.refreshRate : 0
+    property real realScale:       monitorInfo ? monitorInfo.scale : 1.0
 
     // Compatibility aliases
     property alias origin: tile.canvasOrigin
@@ -216,8 +217,8 @@ Item {
         extraVisibleCondition: hoverHandler.hovered && !dragHandler.active
         text: [
             tile.displayName + " (" + (tile.monitorInfo ? tile.monitorInfo.name : "") + ")",
-            "Resolution: " + Math.round(tile.realWidth) + "×" + Math.round(tile.realHeight) +
-                (tile.monitorInfo && tile.monitorInfo.refreshRate > 0 ? " @" + tile.monitorInfo.refreshRate.toFixed(1) + "Hz" : ""),
+            "Mode: " + Math.round(tile.realWidth) + "×" + Math.round(tile.realHeight) +
+                (tile.realRefreshRate > 0 ? "@" + tile.realRefreshRate.toFixed(2) + "Hz" : ""),
             "Scale: " + Math.round(tile.realScale * 100) + "%",
             "Position: (" + Math.round(tile.realX) + ", " + Math.round(tile.realY) + ")",
             tile.isMirroring ? "Mirroring: " + tile.mirrorTarget : "",
