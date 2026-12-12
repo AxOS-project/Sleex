@@ -30,6 +30,10 @@ ContentPage {
     property string nlStartLabel: formatTime(nlStartHour, nlStartMinute)
     property string nlEndLabel:   formatTime(nlEndHour, nlEndMinute)
 
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 20
+
     ContentSection {
         title: qsTr("Displays & Arrangement")
         icon: "display_settings"
@@ -39,6 +43,318 @@ ContentPage {
             Layout.fillWidth: true
         }
     }
+
+    ContentSection {
+        title: qsTr("Wireless Screen Casting")
+        icon: "cast"
+
+        Component.onCompleted: ScreenCasting.setBrowsing(true)
+        Component.onDestruction: ScreenCasting.setBrowsing(false)
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: ScreenCasting.activeName !== ""
+                            ? qsTr("Wireless display session")
+                            : qsTr("Connect to a nearby screen")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colOnLayer1
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: ScreenCasting.activeName !== ""
+                            ? qsTr("Manage your current wireless cast.")
+                            : qsTr("Discover and cast to Miracast and Chromecast devices.")
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                RippleButtonWithIcon {
+                    visible: ScreenCasting.available && ScreenCasting.activeName === ""
+                    enabled: !ScreenCasting.scanning
+                    materialIcon: "search"
+                    mainText: ScreenCasting.scanning ? qsTr("Searching…") : qsTr("Search")
+                    implicitHeight: 36
+                    onClicked: ScreenCasting.refresh()
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: !ScreenCasting.available
+                implicitHeight: unavailableContent.implicitHeight + 28
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer2
+
+                RowLayout {
+                    id: unavailableContent
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 12
+
+                    MaterialSymbol {
+                        text: "info"
+                        iconSize: 22
+                        color: Appearance.colors.colSubtext
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: qsTr("Install gnome-network-displays 0.98 or newer and ensure systemd user services are available.")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colSubtext
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: ScreenCasting.available && ScreenCasting.activeName !== ""
+                implicitHeight: activeCastContent.implicitHeight + 24
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colPrimaryContainer
+
+                RowLayout {
+                    id: activeCastContent
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: 42
+                        implicitHeight: 42
+                        radius: Appearance.rounding.small
+                        color: Appearance.colors.colOnPrimaryContainer
+
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: ScreenCasting.streaming ? "cast_connected" : "cast"
+                            iconSize: 22
+                            color: Appearance.colors.colPrimaryContainer
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: ScreenCasting.activeName
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnPrimaryContainer
+                            elide: Text.ElideRight
+                        }
+
+                        StyledText {
+                            text: ScreenCasting.stopping ? qsTr("Stopping…")
+                                : ScreenCasting.streaming ? qsTr("Casting · Connected")
+                                : qsTr("Connecting…")
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Appearance.colors.colOnPrimaryContainer
+                            opacity: 0.78
+                        }
+                    }
+
+                    RippleButtonWithIcon {
+                        materialIcon: "stop"
+                        mainText: qsTr("Stop")
+                        implicitHeight: 36
+                        enabled: !ScreenCasting.stopping
+                        onClicked: ScreenCasting.stopCast()
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: ScreenCasting.available && ScreenCasting.error !== ""
+                    && ScreenCasting.activeName === ""
+                implicitHeight: errorContent.implicitHeight + 24
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer2
+
+                RowLayout {
+                    id: errorContent
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 10
+
+                    MaterialSymbol {
+                        text: "error_outline"
+                        iconSize: 20
+                        color: Appearance.colors.colError
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: ScreenCasting.error
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colError
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            Repeater {
+                model: ScreenCasting.displays
+
+                delegate: Rectangle {
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    visible: ScreenCasting.available && ScreenCasting.activeName === ""
+                    implicitHeight: deviceContent.implicitHeight + 24
+                    radius: Appearance.rounding.normal
+                    color: Appearance.colors.colLayer2
+
+                    RowLayout {
+                        id: deviceContent
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 12
+
+                        Rectangle {
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: 42
+                            implicitHeight: 42
+                            radius: Appearance.rounding.small
+                            color: Appearance.colors.colSecondaryContainer
+
+                            MaterialSymbol {
+                                anchors.centerIn: parent
+                                text: modelData.protocol === "chromecast" ? "cast" : "screen_share"
+                                iconSize: 22
+                                color: Appearance.colors.colOnSecondaryContainer
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: modelData.name
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                font.weight: Font.Medium
+                                color: Appearance.colors.colOnLayer1
+                                elide: Text.ElideRight
+                            }
+
+                            StyledText {
+                                text: modelData.protocol === "chromecast" ? qsTr("Chromecast")
+                                : modelData.protocol === "miracast" ? qsTr("Miracast")
+                                : qsTr("Wireless display")
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                color: Appearance.colors.colSubtext
+                            }
+                        }
+
+                        RippleButtonWithIcon {
+                            materialIcon: "cast"
+                            mainText: qsTr("Connect")
+                            implicitHeight: 36
+                            onClicked: ScreenCasting.startCast(modelData.uuid, modelData.name)
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: ScreenCasting.available && ScreenCasting.activeName === ""
+                    && ScreenCasting.displays.length === 0
+                    && ScreenCasting.error === ""
+                implicitHeight: emptyState.implicitHeight + 28
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer2
+
+                ColumnLayout {
+                    id: emptyState
+                    anchors.centerIn: parent
+                    width: parent.width - 32
+                    spacing: 6
+
+                    MaterialSymbol {
+                        id: emptyStateIcon
+                        Layout.alignment: Qt.AlignHCenter
+                        text: ScreenCasting.scanning ? "wifi_find" : "cast"
+                        iconSize: 28
+                        color: Appearance.colors.colSubtext
+                        renderType: Text.NativeRendering
+                        font.hintingPreference: Font.PreferFullHinting
+                        fill: 0
+                        opacity: 1
+                        antialiasing: true
+
+                        SequentialAnimation on opacity {
+                            running: ScreenCasting.scanning
+                            loops: Animation.Infinite
+
+                            NumberAnimation {
+                                from: 1
+                                to: 0.35
+                                duration: 550
+                                easing.type: Easing.InOutQuad
+                            }
+                            NumberAnimation {
+                                from: 0.35
+                                to: 1
+                                duration: 550
+                                easing.type: Easing.InOutQuad
+                            }
+
+                            onStopped: emptyStateIcon.opacity = 1
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: ScreenCasting.scanning ? qsTr("Looking for displays") : qsTr("No displays found yet")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colOnLayer1
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: ScreenCasting.scanning
+                            ? qsTr("Keep your display awake and make sure it is available for casting.")
+                            : qsTr("Keep your display awake and discoverable. New devices will appear automatically while this page is open.")
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                }
+            }
+        }
+    }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 20
 
     DS.MonitorControls {
         id: monitorControlsWidget
@@ -258,6 +574,8 @@ ContentPage {
                 }
             }
         }
+    }
+
     }
 
     Item {
