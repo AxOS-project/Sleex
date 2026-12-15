@@ -25,12 +25,11 @@ Item {
 
     readonly property bool draggingFromStore: activeDragWidget !== null
     readonly property bool draggingOverDesktop: draggingFromStore && (dragSceneX < root.width - cardWidth)
-    readonly property bool dropToRemoveActive: !Config.options.background.widgetsLocked
-        && widgetCanvas.draggingWidget
-        && (widgetCanvas.dragPointerX >= root.width - (drawerContainer.revealed ? cardWidth : 90))
 
     readonly property bool drawerRevealed: !Config.options.background.widgetsLocked
-        && ((drawerHover.hovered && !draggingOverDesktop) || dropToRemoveActive)
+        && !widgetCanvas.draggingWidget
+        && drawerHover.hovered
+        && !draggingOverDesktop
 
     anchors.fill: parent
 
@@ -119,7 +118,6 @@ Item {
                 cardHeight: root.cardHeight
                 cornerSize: root.cornerSize
                 previewsActive: drawerContainer.revealed
-                dropToRemoveActive: root.dropToRemoveActive
                 screenWidth: root.screenWidth
                 screenHeight: root.screenHeight
 

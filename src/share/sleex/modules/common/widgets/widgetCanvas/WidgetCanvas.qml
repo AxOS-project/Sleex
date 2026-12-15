@@ -17,9 +17,6 @@ MouseArea {
     property bool centerYActive: false
 
     property bool draggingWidget: false
-    property real dragPointerX: 0
-    property real dragPointerY: 0
-    property bool dragOverRemoveZone: false
 
     signal widgetContextMenuRequested(var widget, real menuX, real menuY)
 
@@ -52,11 +49,6 @@ MouseArea {
             root.centerXActive = false
             root.centerYActive = false
         }
-    }
-
-    function updateDragPointer(px, py) {
-        root.dragPointerX = px
-        root.dragPointerY = py
     }
 
     function requestWidgetContextMenu(widget, mx, my) {

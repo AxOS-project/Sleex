@@ -14,7 +14,6 @@ Item {
     property int cardHeight: 600
     property int cornerSize: Appearance.rounding.screenRounding ?? 20
     property bool previewsActive: false
-    property bool dropToRemoveActive: false
     required property real screenWidth
     required property real screenHeight
 
@@ -122,37 +121,6 @@ Item {
                             onToggleRequested: (data) => root.widgetToggleRequested(data)
                         }
                     }
-                }
-            }
-        }
-
-        // Drop-to-remove overlay when dragging an active desktop widget over the store
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 12
-            radius: Appearance.rounding.normal
-            visible: root.dropToRemoveActive
-            color: Appearance.colors.colErrorContainer
-            border.width: 2
-            border.color: Appearance.colors.colError
-
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 10
-
-                MaterialSymbol {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "delete"
-                    iconSize: 40
-                    color: Appearance.colors.colOnErrorContainer
-                }
-
-                StyledText {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: qsTr("Drop to remove widget")
-                    font.pixelSize: Appearance.font.pixelSize.large
-                    font.weight: Font.Medium
-                    color: Appearance.colors.colOnErrorContainer
                 }
             }
         }

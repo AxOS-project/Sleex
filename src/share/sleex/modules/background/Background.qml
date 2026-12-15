@@ -165,7 +165,6 @@ Scope {
                 id: widgetCanvas
                 anchors.fill: parent
                 z: 1
-                dragOverRemoveZone: widgetStore.dropToRemoveActive
 
                 onWidgetContextMenuRequested: (widget, mx, my) => {
                     globalBgContextMenu.close()

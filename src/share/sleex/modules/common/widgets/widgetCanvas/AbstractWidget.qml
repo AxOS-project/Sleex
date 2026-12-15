@@ -115,24 +115,8 @@ MouseArea {
         x: root.x
         y: root.y
 
-        onXChanged: {
-            if (!root.dragging) return
-            root.updateCenterHighlight()
-            var canvas = root.findCanvas(root.parent)
-            if (canvas) {
-                var pt = root.mapToItem(canvas, root.mouseX, root.mouseY)
-                canvas.updateDragPointer(pt.x, pt.y)
-            }
-        }
-        onYChanged: {
-            if (!root.dragging) return
-            root.updateCenterHighlight()
-            var canvas = root.findCanvas(root.parent)
-            if (canvas) {
-                var pt = root.mapToItem(canvas, root.mouseX, root.mouseY)
-                canvas.updateDragPointer(pt.x, pt.y)
-            }
-        }
+        onXChanged: if (root.dragging) root.updateCenterHighlight()
+        onYChanged: if (root.dragging) root.updateCenterHighlight()
     }
 
     Binding {
@@ -163,20 +147,13 @@ MouseArea {
 
     onDraggingChanged: {
         var canvas = findCanvas(root.parent)
-        var shouldRemove = !dragging && canvas && canvas.dragOverRemoveZone
-
         if (canvas) canvas.setDragging(dragging)
 
         if (dragging) {
             if (canvas) canvas.beginGroupDrag(root)
         } else {
             if (canvas) canvas.endGroupDrag()
-
-            if (shouldRemove) {
-                root.requestDelete()
-            } else {
-                root.commitPosition()
-            }
+            root.commitPosition()
         }
 
         dragProxy.x = root.x
