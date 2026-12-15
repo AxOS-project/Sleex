@@ -438,25 +438,6 @@ ContentPage {
                 uniform: true
 
                 ConfigSwitch {
-                    text: "Show clock"
-                    checked: Config.options.background.enableClock
-                    onClicked: checked = !checked;
-                    onCheckedChanged: Config.options.background.enableClock = checked;
-                }
-
-                ConfigSwitch {
-                    text: "Show weather"
-                    visible: Config.options.dashboard.enableWeather
-                    checked: Config.options.background.enableWeatherWidget && Config.options.dashboard.enableWeather
-                    onClicked: checked = !checked;
-                    onCheckedChanged: Config.options.background.enableWeatherWidget = checked;
-                }
-            }
-
-            ConfigRow {
-                uniform: true
-
-                ConfigSwitch {
                     text: "Show watermark"
                     checked: Config.options.background.showWatermark
                     onClicked: checked = !checked;
@@ -472,7 +453,6 @@ ContentPage {
                         Quotes.refresh();
                     }
                 }
-
             }
 
             ConfigRow {
@@ -486,16 +466,15 @@ ContentPage {
                 }
 
                 ConfigSwitch {
-                    text: "Show media player"
-                    checked: Config.options.background.enableMediaWidget
+                    text: "Show clock date"
+                    checked: Config.options.background.showClockDate
                     onClicked: checked = !checked;
-                    onCheckedChanged: Config.options.background.enableMediaWidget = checked;
+                    onCheckedChanged: Config.options.background.showClockDate = checked;
                 }
             }
 
             ContentSubsection {
-                title: "Clock mode"
-                visible: Config.options.background.clockFormat !== "analog"
+                title: "Digital clock mode"
 
                 ConfigSelectionArray {
                     currentValue: Config.options.background.clockMode
@@ -511,31 +490,7 @@ ContentPage {
             }
 
             ContentSubsection {
-                title: "Clock format"
-
-                ConfigSelectionArray {
-                    currentValue: Config.options.background.clockFormat
-                    configOptionName: "background.clockFormat"
-                    onSelected: (newValue) => {
-                        Config.options.background.clockFormat = newValue;
-                    }
-                    options: [
-                        {"value": "digital", "displayName": "Digital"},
-                        {"value": "analog", "displayName": "Analog"}
-                    ]
-                }
-            }
-
-            ConfigSwitch {
-                text: "Show clock date"
-                checked: Config.options.background.showClockDate
-                onClicked: checked = !checked;
-                onCheckedChanged: Config.options.background.showClockDate = checked;
-            }
-
-            ContentSubsection {
-                title: "Clock Font"
-                visible: Config.options.background.clockFormat !== "analog"
+                title: "Digital clock font"
 
                 StyledComboBox {
                     id: fontComboBox

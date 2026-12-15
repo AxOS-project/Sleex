@@ -23,16 +23,27 @@ MouseArea {
     property bool selected: false
     property bool groupDragActive: false
 
+    property string widgetId: ""
+    property bool previewMode: false
+    enabled: !previewMode
+
     property real screenWidth: 0
     property real screenHeight: 0
 
-    acceptedButtons: Qt.LeftButton
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
     drag.target: draggable ? dragProxy : undefined
     cursorShape: (draggable && containsPress) ? Qt.ClosedHandCursor : draggable ? Qt.OpenHandCursor : Qt.ArrowCursor
 
     onPressed: (mouse) => {
-        if (mouse.button !== Qt.LeftButton) return
         var canvas = findCanvas(root.parent)
+        if (mouse.button === Qt.RightButton) {
+            if (canvas) {
+                var pt = root.mapToItem(canvas, mouse.x, mouse.y)
+                canvas.requestWidgetContextMenu(root, pt.x, pt.y)
+            }
+            return
+        }
+        if (mouse.button !== Qt.LeftButton) return
         if (canvas) {
             canvas.bringToFront(root)
             GlobalStates.desktopWidgetKeyboardFocus = true
@@ -41,6 +52,7 @@ MouseArea {
     }
 
     onClicked: (mouse) => {
+        if (mouse.button !== Qt.LeftButton) return
         if (mouse.modifiers & Qt.ControlModifier) {
             root.selected = !root.selected
         } else {
@@ -85,9 +97,14 @@ MouseArea {
     function commitPosition() {}
     function requestDelete() {}
 
-    Component.onCompleted: { var canvas = findCanvas(root.parent); if (canvas) canvas.registerWidget(root) }
+    Component.onCompleted: {
+        if (root.previewMode) return
+        var canvas = findCanvas(root.parent)
+        if (canvas) canvas.registerWidget(root)
+    }
 
     Component.onDestruction: {
+        if (root.previewMode) return
         var canvas = findCanvas(root.parent)
         if (canvas) canvas.unregisterWidget(root)
     }
@@ -98,8 +115,24 @@ MouseArea {
         x: root.x
         y: root.y
 
-        onXChanged: if (root.dragging) root.updateCenterHighlight()
-        onYChanged: if (root.dragging) root.updateCenterHighlight()
+        onXChanged: {
+            if (!root.dragging) return
+            root.updateCenterHighlight()
+            var canvas = root.findCanvas(root.parent)
+            if (canvas) {
+                var pt = root.mapToItem(canvas, root.mouseX, root.mouseY)
+                canvas.updateDragPointer(pt.x, pt.y)
+            }
+        }
+        onYChanged: {
+            if (!root.dragging) return
+            root.updateCenterHighlight()
+            var canvas = root.findCanvas(root.parent)
+            if (canvas) {
+                var pt = root.mapToItem(canvas, root.mouseX, root.mouseY)
+                canvas.updateDragPointer(pt.x, pt.y)
+            }
+        }
     }
 
     Binding {
@@ -130,6 +163,8 @@ MouseArea {
 
     onDraggingChanged: {
         var canvas = findCanvas(root.parent)
+        var shouldRemove = !dragging && canvas && canvas.dragOverRemoveZone
+
         if (canvas) canvas.setDragging(dragging)
 
         if (dragging) {
@@ -137,21 +172,11 @@ MouseArea {
         } else {
             if (canvas) canvas.endGroupDrag()
 
-            var left = root.x
-            var right = root.x + root.width
-            var top = root.y
-            var bottom = root.y + root.height
-            var verticalLines = [left, right]
-            var horizontalLines = [top, bottom]
-
-            var widgetCenterX = root.x + root.width / 2
-            var widgetCenterY = root.y + root.height / 2
-            if (canvas && Math.abs(widgetCenterX - canvas.width / 2) < root.gridSize / 2)
-                verticalLines.push(canvas.width / 2)
-            if (canvas && Math.abs(widgetCenterY - canvas.height / 2) < root.gridSize / 2)
-                horizontalLines.push(canvas.height / 2)
-
-            root.commitPosition()
+            if (shouldRemove) {
+                root.requestDelete()
+            } else {
+                root.commitPosition()
+            }
         }
 
         dragProxy.x = root.x
