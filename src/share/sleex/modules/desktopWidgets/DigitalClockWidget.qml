@@ -14,6 +14,7 @@ AbstractWidget {
 
     widgetId: "digitalClock"
 
+    readonly property real sizeMultiplier: root.previewMode ? 1.0 : WidgetRegistry.widgetScale(root.widgetId, 1.0)
     readonly property real centerX: WidgetRegistry.widgetX(root.widgetId, root.screenWidth * 0.5)
     readonly property real centerY: WidgetRegistry.widgetY(root.widgetId, root.screenHeight * 0.32)
     readonly property color colText: Config.options.background.clockMode === "light"
@@ -48,7 +49,7 @@ AbstractWidget {
             Layout.fillWidth: true
             horizontalAlignment: root.textHorizontalAlignment
             font.family: Config.options.background.clockFontFamily ?? "Sans Serif"
-            font.pixelSize: 95 * (root.previewMode ? 1 : Config.options.background.clockSizeMultiplier)
+            font.pixelSize: 95 * root.sizeMultiplier
             color: root.colText
             style: Text.Raised
             styleColor: Appearance.colors.colShadow
@@ -60,7 +61,7 @@ AbstractWidget {
             Layout.fillWidth: true
             horizontalAlignment: root.textHorizontalAlignment
             font.family: Config.options.background.clockFontFamily ?? "Sans Serif"
-            font.pixelSize: 25 * (root.previewMode ? 1 : Config.options.background.clockSizeMultiplier)
+            font.pixelSize: 25 * root.sizeMultiplier
             color: root.colText
             style: Text.Raised
             styleColor: Appearance.colors.colShadow
@@ -73,9 +74,9 @@ AbstractWidget {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: (event) => {
             if (event.angleDelta.y < 0)
-                Config.options.background.clockSizeMultiplier = Math.max(0.3, Config.options.background.clockSizeMultiplier - 0.1)
+                WidgetRegistry.updateScale(root.widgetId, Math.max(0.3, root.sizeMultiplier - 0.1))
             else if (event.angleDelta.y > 0)
-                Config.options.background.clockSizeMultiplier = Math.min(7, Config.options.background.clockSizeMultiplier + 0.1)
+                WidgetRegistry.updateScale(root.widgetId, Math.min(7, root.sizeMultiplier + 0.1))
         }
     }
 }

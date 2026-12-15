@@ -13,7 +13,7 @@ AbstractWidget {
 
     widgetId: "analogClock"
 
-    readonly property real sizeMultiplier: root.previewMode ? 1 : Config.options.background.clockSizeMultiplier
+    readonly property real sizeMultiplier: root.previewMode ? 1.0 : WidgetRegistry.widgetScale(root.widgetId, 1.0)
     readonly property real clockSize: 200 * sizeMultiplier
     readonly property real hourAngle: ((DateTime.clock.hours % 12) + DateTime.clock.minutes / 60) * 30
     readonly property real minuteAngle: DateTime.clock.minutes * 6
@@ -150,9 +150,9 @@ AbstractWidget {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: (event) => {
             if (event.angleDelta.y < 0)
-                Config.options.background.clockSizeMultiplier = Math.max(0.3, Config.options.background.clockSizeMultiplier - 0.1)
+                WidgetRegistry.updateScale(root.widgetId, Math.max(0.3, root.sizeMultiplier - 0.1))
             else if (event.angleDelta.y > 0)
-                Config.options.background.clockSizeMultiplier = Math.min(7, Config.options.background.clockSizeMultiplier + 0.1)
+                WidgetRegistry.updateScale(root.widgetId, Math.min(7, root.sizeMultiplier + 0.1))
         }
     }
 }

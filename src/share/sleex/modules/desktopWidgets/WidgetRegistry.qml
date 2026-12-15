@@ -79,13 +79,19 @@ Singleton {
         return (entry && entry.y > 0) ? entry.y : fallbackY
     }
 
+    function widgetScale(widgetId, fallbackScale) {
+        const entry = root.placedWidgets[widgetId]
+        return (entry && entry.scale > 0) ? entry.scale : (fallbackScale ?? 1.0)
+    }
+
     function placeWidget(widgetId, centerX, centerY) {
         const next = Object.assign({}, root.placedWidgets)
         const existing = next[widgetId] || {}
         next[widgetId] = {
             enabled: true,
             x: centerX !== undefined ? centerX : (existing.x || 0),
-            y: centerY !== undefined ? centerY : (existing.y || 0)
+            y: centerY !== undefined ? centerY : (existing.y || 0),
+            scale: existing.scale > 0 ? existing.scale : 1.0
         }
         root.placedWidgets = next
         saveState()
@@ -99,7 +105,23 @@ Singleton {
         next[widgetId] = {
             enabled: true,
             x: centerX,
-            y: centerY
+            y: centerY,
+            scale: existing.scale > 0 ? existing.scale : 1.0
+        }
+        root.placedWidgets = next
+        saveState()
+    }
+
+    function updateScale(widgetId, newScale) {
+        const existing = root.placedWidgets[widgetId]
+        if (!existing || !existing.enabled)
+            return
+        const next = Object.assign({}, root.placedWidgets)
+        next[widgetId] = {
+            enabled: true,
+            x: existing.x || 0,
+            y: existing.y || 0,
+            scale: newScale
         }
         root.placedWidgets = next
         saveState()
@@ -113,7 +135,8 @@ Singleton {
         next[widgetId] = {
             enabled: false,
             x: existing.x || 0,
-            y: existing.y || 0
+            y: existing.y || 0,
+            scale: existing.scale > 0 ? existing.scale : 1.0
         }
         root.placedWidgets = next
         saveState()
@@ -132,7 +155,8 @@ Singleton {
             migrated[clockId] = {
                 enabled: true,
                 x: bg.clockX || 0,
-                y: bg.clockY || 0
+                y: bg.clockY || 0,
+                scale: bg.clockSizeMultiplier > 0 ? bg.clockSizeMultiplier : 1.0
             }
         }
         if (bg.enableWeatherWidget && Config.options.dashboard.enableWeather) {
