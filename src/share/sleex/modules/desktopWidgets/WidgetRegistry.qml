@@ -50,6 +50,46 @@ Singleton {
             defaultXRatio: 0.5,
             defaultYRatio: 0.72,
             previewScale: 0.48
+        },
+        {
+            id: "disk",
+            name: qsTr("Storage"),
+            description: qsTr("Disk usage and free space"),
+            icon: "hard_drive",
+            componentUrl: Qt.resolvedUrl("DiskWidget.qml"),
+            defaultXRatio: 0.32,
+            defaultYRatio: 0.58,
+            previewScale: 0.78
+        },
+        {
+            id: "cpu",
+            name: qsTr("CPU"),
+            description: qsTr("Processor usage and temperature"),
+            icon: "memory",
+            componentUrl: Qt.resolvedUrl("CpuWidget.qml"),
+            defaultXRatio: 0.32,
+            defaultYRatio: 0.72,
+            previewScale: 0.8
+        },
+        {
+            id: "ram",
+            name: qsTr("RAM"),
+            description: qsTr("Memory usage and capacity"),
+            icon: "memory_alt",
+            componentUrl: Qt.resolvedUrl("RamWidget.qml"),
+            defaultXRatio: 0.5,
+            defaultYRatio: 0.72,
+            previewScale: 0.8
+        },
+        {
+            id: "temp",
+            name: qsTr("Temperature"),
+            description: qsTr("CPU thermal reading and status"),
+            icon: "device_thermostat",
+            componentUrl: Qt.resolvedUrl("TempWidget.qml"),
+            defaultXRatio: 0.68,
+            defaultYRatio: 0.72,
+            previewScale: 0.8
         }
     ]
 

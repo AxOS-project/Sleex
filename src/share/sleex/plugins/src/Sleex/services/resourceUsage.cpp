@@ -1,7 +1,9 @@
 #include "resourceUsage.hpp"
 #include <QDebug>
 #include <QDir>
+#include <QStorageInfo>
 #include <QTextStream>
+#include <algorithm>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -21,6 +23,14 @@ ResourceMonitor::ResourceMonitor(QObject* parent)
     // discover sensor path before attempting to read temperature
     discoverTemperaturePath();
     updateTemperature();
+    updateDisk();
+}
+
+void ResourceMonitor::setDiskPath(const QString& path) {
+    const QString cleaned = path.trimmed().isEmpty() ? QStringLiteral("/") : path.trimmed();
+    if (m_diskPath == cleaned) return;
+    m_diskPath = cleaned;
+    updateDisk();
 }
 
 void ResourceMonitor::setUpdateIntervalMs(int ms) {
@@ -34,6 +44,10 @@ void ResourceMonitor::onTimeout() {
     updateMemory();
     updateCpu();
     updateTemperature();
+    if (++m_diskTickCounter >= 3600) {
+        m_diskTickCounter = 0;
+        updateDisk();
+    }
 }
 
 void ResourceMonitor::updateMemory() {
@@ -169,6 +183,19 @@ void ResourceMonitor::updateTemperature() {
     if (val == 0) return;
     m_cpuTemperature = (val > 1000) ? int(val / 1000) : int(val);
     emit cpuChanged();
+}
+
+void ResourceMonitor::updateDisk() {
+    QStorageInfo storage(m_diskPath);
+    if (!storage.isValid()) {
+        storage = QStorageInfo::root();
+    }
+    if (!storage.isValid()) return;
+
+    m_diskTotal = static_cast<double>(storage.bytesTotal());
+    m_diskFree = static_cast<double>(storage.bytesAvailable());
+    m_diskUsed = std::max(0.0, m_diskTotal - m_diskFree);
+    emit diskChanged();
 }
 
 } // namespace sleex::services
