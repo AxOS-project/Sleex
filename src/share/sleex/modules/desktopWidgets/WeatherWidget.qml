@@ -1,52 +1,47 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell.Widgets
 import qs.modules.common
-import SleexUiKit.Widgets
 import qs.services
-import SleexUiKit.Functions
+import SleexUiKit.Widgets
 import SleexUiKit.Appearance
 import "../common/widgets/widgetCanvas"
 
 AbstractWidget {
     id: root
 
-    required property real screenWidth
-    required property real screenHeight
+    widgetId: "weather"
 
-    signal positionChanged(real newX, real newY)
-    signal fixedPositionToggled()
-
-    visible: Config.options.background.enableWeatherWidget ?? true
-
-    x: (Config.options.background.weatherX || (screenWidth / 2)) - implicitWidth / 2
-    y: (Config.options.background.weatherY || (screenHeight / 2)) - implicitHeight / 2
-    draggable: true
-
-    function commitPosition() {
-        Config.options.background.weatherX = root.x + root.implicitWidth / 2
-        Config.options.background.weatherY = root.y + root.implicitHeight / 2
-    }
+    x: root.previewMode ? 0 : (WidgetRegistry.widgetX(root.widgetId, root.screenWidth * 0.5) - implicitWidth / 2)
+    y: root.previewMode ? 0 : (WidgetRegistry.widgetY(root.widgetId, root.screenHeight * 0.62) - implicitHeight / 2)
+    draggable: !root.previewMode && !Config.options.background.widgetsLocked
 
     implicitWidth: card.width
-    implicitHeight: card.height    
+    implicitHeight: card.height
+
+    function commitPosition() {
+        WidgetRegistry.updatePosition(root.widgetId, root.x + root.implicitWidth / 2, root.y + root.implicitHeight / 2)
+    }
+
+    function requestDelete() {
+        WidgetRegistry.removeWidget(root.widgetId)
+    }
+
     function materialSymbolForCode(code) {
-        const c = parseInt(code);
-        if (isNaN(c)) return "cloud";
-        if (c === 0)    return "sunny";
-        if (c <= 2)     return "partly_cloudy_day";
-        if (c === 3)    return "cloud";
-        if (c <= 48)    return "foggy";
-        if (c <= 57)    return "rainy";
-        if (c <= 67)    return "rainy";
-        if (c <= 77)    return "weather_snowy";
-        if (c <= 82)    return "rainy";
-        if (c <= 86)    return "weather_snowy";
-        if (c <= 99)    return "thunderstorm";
-        return "cloud";
+        const c = parseInt(code)
+        if (isNaN(c)) return "cloud"
+        if (c === 0) return "sunny"
+        if (c <= 2) return "partly_cloudy_day"
+        if (c === 3) return "cloud"
+        if (c <= 48) return "foggy"
+        if (c <= 67) return "rainy"
+        if (c <= 77) return "weather_snowy"
+        if (c <= 82) return "rainy"
+        if (c <= 86) return "weather_snowy"
+        if (c <= 99) return "thunderstorm"
+        return "cloud"
     }
 
     ClippingRectangle {
@@ -61,7 +56,7 @@ AbstractWidget {
             z: -2
             visible: true
         }
-        
+
         RowLayout {
             id: mainLayout
             spacing: 0
@@ -77,7 +72,7 @@ AbstractWidget {
                     id: leftColumn
                     anchors.centerIn: parent
                     spacing: 5
-                
+
                     MaterialSymbol {
                         Layout.alignment: Qt.AlignHCenter
                         text: root.materialSymbolForCode(Weather.weatherCode)
@@ -111,8 +106,8 @@ AbstractWidget {
                         font.pixelSize: 20
                         font.weight: Font.Medium
                         color: Appearance.colors.colOnLayer0
-                    }   
-                    
+                    }
+
                     StyledText {
                         text: Weather.condition || "--"
                         font.pixelSize: 14

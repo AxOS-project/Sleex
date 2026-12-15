@@ -24,6 +24,12 @@ class ResourceMonitor : public QObject {
     Q_PROPERTY(double cpuUsage READ cpuUsage NOTIFY cpuChanged)
     Q_PROPERTY(int cpuTemperature READ cpuTemperature NOTIFY cpuChanged)
 
+    Q_PROPERTY(QString diskPath READ diskPath WRITE setDiskPath NOTIFY diskChanged)
+    Q_PROPERTY(double diskTotal READ diskTotal NOTIFY diskChanged)
+    Q_PROPERTY(double diskFree READ diskFree NOTIFY diskChanged)
+    Q_PROPERTY(double diskUsed READ diskUsed NOTIFY diskChanged)
+    Q_PROPERTY(double diskUsedPercentage READ diskUsedPercentage NOTIFY diskChanged)
+
     Q_PROPERTY(int updateIntervalMs READ updateIntervalMs WRITE setUpdateIntervalMs NOTIFY intervalChanged)
 
 public:
@@ -43,12 +49,21 @@ public:
     double cpuUsage() const { return m_cpuUsage; }
     int cpuTemperature() const { return m_cpuTemperature; }
 
+    // disk (bytes)
+    QString diskPath() const { return m_diskPath; }
+    void setDiskPath(const QString& path);
+    double diskTotal() const { return m_diskTotal; }
+    double diskFree() const { return m_diskFree; }
+    double diskUsed() const { return m_diskUsed; }
+    double diskUsedPercentage() const { return m_diskTotal > 0 ? m_diskUsed / m_diskTotal : 0; }
+
     int updateIntervalMs() const { return m_timer.interval(); }
     void setUpdateIntervalMs(int ms);
 
 signals:
     void memoryChanged();
     void cpuChanged();
+    void diskChanged();
     void intervalChanged();
 
 private slots:
@@ -59,6 +74,7 @@ private:
     void updateCpu();
     void discoverTemperaturePath();
     void updateTemperature();
+    void updateDisk();
 
     // previous cpu totals for delta computation
     unsigned long long m_prevTotal = 0;
@@ -72,6 +88,12 @@ private:
     double m_cpuUsage = 0;
     QString m_temperaturePath;
     int m_cpuTemperature = 0;
+
+    QString m_diskPath = QStringLiteral("/");
+    double m_diskTotal = 0;
+    double m_diskFree = 0;
+    double m_diskUsed = 0;
+    int m_diskTickCounter = 0;
 
     QTimer m_timer;
 };

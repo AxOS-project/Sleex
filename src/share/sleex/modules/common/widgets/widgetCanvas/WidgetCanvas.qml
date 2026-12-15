@@ -16,6 +16,10 @@ MouseArea {
     property bool centerXActive: false
     property bool centerYActive: false
 
+    property bool draggingWidget: false
+
+    signal widgetContextMenuRequested(var widget, real menuX, real menuY)
+
     property var registeredWidgets: []
     property bool selecting: false
     property point selectionStartPoint: Qt.point(0, 0)
@@ -40,10 +44,15 @@ MouseArea {
 
     function setDragging(active) {
         root.showGrid = active
+        root.draggingWidget = active
         if (!active) {
             root.centerXActive = false
             root.centerYActive = false
         }
+    }
+
+    function requestWidgetContextMenu(widget, mx, my) {
+        root.widgetContextMenuRequested(widget, mx, my)
     }
 
     function setCenterActive(xActive, yActive) {

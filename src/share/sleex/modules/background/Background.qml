@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import qs 
 import qs.modules.common
+import qs.modules.desktopWidgets
+import qs.modules.widgetStore
 import SleexUiKit.Widgets
 import SleexUiKit.Appearance
 import qs.services
@@ -16,8 +18,6 @@ import "../common/widgets/widgetCanvas"
 
 Scope {
     id: root
-    readonly property real fixedClockX: Config.options.background.clockX
-    readonly property real fixedClockY: Config.options.background.clockY
 
     Variants {
         model: Quickshell.screens
@@ -25,15 +25,7 @@ Scope {
             id: bgRoot
             required property var modelData
             property string wallpaperPath: Config.options.background.wallpaperPath
-            property real clockX: Config.options.background.clockX !== 0 ? Config.options.background.clockX : modelData.width / 2
-            property real clockY: Config.options.background.clockY !== 0 ? Config.options.background.clockY : modelData.height / 2
-            
-            property real weatherX: (Config.options.background.weatherX && Config.options.background.weatherX !== 0) ? Config.options.background.weatherX : modelData.width / 2
-            property real weatherY: (Config.options.background.weatherY && Config.options.background.weatherY !== 0) ? Config.options.background.weatherY : modelData.height / 2 + 200
-
-            property var textHorizontalAlignment: clockX < screen.width / 3 ? Text.AlignLeft : (clockX > screen.width * 2 / 3 ? Text.AlignRight : Text.AlignHCenter)
             property color dominantColor: Appearance.colors.colPrimary
-            property color colText: Config.options.background.clockMode == "light" ? Appearance.colors.colPrimary : ColorUtils.colorWithLightness(Appearance.colors.colPrimary, 0.12)
 
             screen: modelData
             WlrLayershell.layer: WlrLayer.Bottom
@@ -174,6 +166,11 @@ Scope {
                 anchors.fill: parent
                 z: 1
 
+                onWidgetContextMenuRequested: (widget, mx, my) => {
+                    globalBgContextMenu.close()
+                    globalWidgetMenu.openAt(widget, mx, my, bgRoot.screen.width, bgRoot.screen.height)
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     z: 0
@@ -203,32 +200,27 @@ Scope {
                     }
                 }
 
-                Loader {
-                    active: Config.options.background.enableClock
-                    z: 1
-                    sourceComponent: Clock {
-                        screenWidth: bgRoot.screen.width
-                        screenHeight: bgRoot.screen.height
-                        textColor: bgRoot.colText
-                        textHorizontalAlignment: bgRoot.textHorizontalAlignment
-                    }
-                }
+                Repeater {
+                    model: WidgetRegistry.availableWidgets
+                    delegate: Loader {
+                        id: desktopWidgetLoader
+                        required property var modelData
+                        active: Boolean(WidgetRegistry.placedWidgets[modelData.id]?.enabled)
+                        z: 1
+                        source: modelData.componentUrl
 
-                Loader {
-                    active: Config.options.background.enableWeatherWidget && Config.options.dashboard.enableWeather
-                    z: 1
-                    sourceComponent: WeatherWidget {
-                        screenWidth: bgRoot.screen.width
-                        screenHeight: bgRoot.screen.height
-                    }
-                }
-
-                Loader {
-                    active: Config.options.background.enableMediaWidget
-                    z: 1
-                    sourceComponent: MediaPlayerWidget {
-                        screenWidth: bgRoot.screen.width
-                        screenHeight: bgRoot.screen.height
+                        Binding {
+                            target: desktopWidgetLoader.item
+                            property: "screenWidth"
+                            value: bgRoot.screen.width
+                            when: desktopWidgetLoader.status === Loader.Ready
+                        }
+                        Binding {
+                            target: desktopWidgetLoader.item
+                            property: "screenHeight"
+                            value: bgRoot.screen.height
+                            when: desktopWidgetLoader.status === Loader.Ready
+                        }
                     }
                 }
 
@@ -254,6 +246,19 @@ Scope {
                 onRenameRequested: (path) => {
                     if (desktopIconsLoader.item) desktopIconsLoader.item.editingFilePath = path
                 }
+            }
+
+            WidgetStore {
+                id: widgetStore
+                z: 200
+                widgetCanvas: widgetCanvas
+                screenWidth: bgRoot.screen.width
+                screenHeight: bgRoot.screen.height
+            }
+
+            DesktopWidgetContextMenu {
+                id: globalWidgetMenu
+                z: 9999
             }
 
             BackgroundContextMenu {
