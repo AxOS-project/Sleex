@@ -27,7 +27,7 @@ Item {
     readonly property bool draggingOverDesktop: draggingFromStore && (dragSceneX < root.width - cardWidth)
 
     readonly property bool drawerRevealed: !Config.options.background.widgetsLocked
-        && !widgetCanvas.draggingWidget
+        && (!widgetCanvas.draggingWidget || root.draggingFromStore)
         && drawerHover.hovered
         && !draggingOverDesktop
 

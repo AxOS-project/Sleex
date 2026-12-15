@@ -227,7 +227,7 @@ Singleton {
 
     FileView {
         id: stateFileView
-        path: Qt.resolvedUrl(Directories.desktopWidgetsPath)
+        path: Directories.desktopWidgetsPath
         onLoaded: {
             try {
                 const parsed = JSON.parse(stateFileView.text())

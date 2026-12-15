@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import qs.modules.common
 import SleexUiKit.Widgets
@@ -51,10 +50,6 @@ Rectangle {
                 asynchronous: true
                 source: root.widgetData.componentUrl
                 opacity: root.isPlaced ? 0.35 : 1.0
-                layer.enabled: root.isPlaced
-                layer.effect: MultiEffect {
-                    saturation: -1.0
-                }
 
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 

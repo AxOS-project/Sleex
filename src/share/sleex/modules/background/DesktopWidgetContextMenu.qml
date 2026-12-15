@@ -38,6 +38,8 @@ Item {
 
         implicitWidth: menuLayout.implicitWidth + padding * 2
         implicitHeight: menuLayout.implicitHeight + padding * 2
+        width: implicitWidth
+        height: implicitHeight
 
         opacity: widgetMenu.visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
