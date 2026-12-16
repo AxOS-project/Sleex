@@ -12,9 +12,10 @@ Sleex is the third desktop environment of AxOS. It is based on Hyprland with Qui
 - Multiple available built in tools
 - Looks good
 
-|      |
-|------|
-| ![preview](preview.mp4) |
+|                                                                                           |                                                                                             |
+|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+|![axos](https://github.com/user-attachments/assets/54bfd3c1-ee29-4805-9018-78fbd2671572)   | ![desktop](https://github.com/user-attachments/assets/9f2cb01b-1c6f-41c1-83d9-ab1d808a437a) |
+|![widget](https://github.com/user-attachments/assets/00651153-bdd0-4f5f-9e1e-28d999da9dd0) | ![dash](https://github.com/user-attachments/assets/c15cf814-f5cf-4e55-8f9e-7b3168757971)    |
 
 ## Installation
 
