@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <functional>
 
 namespace sleex::services {
 
@@ -28,6 +29,23 @@ static const QVariantList &staticDnsProviders() {
         QVariantMap{{"id", "opendns-family"},     {"name", "OpenDNS FamilyShield"},  {"servers", "208.67.222.123,208.67.220.123"}}
     };
     return providers;
+}
+
+static void runNmcli(QObject *parent, const QStringList &args,
+                     std::function<void(int exitCode, const QByteArray &out)> done) {
+    auto *proc = new QProcess(parent);
+    QObject::connect(proc, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), parent,
+        [proc, done](int exitCode, QProcess::ExitStatus status) {
+            proc->deleteLater();
+            done(status == QProcess::NormalExit ? exitCode : -1, proc->readAllStandardOutput());
+        });
+    // finished() is never emitted when nmcli cannot be started
+    QObject::connect(proc, &QProcess::errorOccurred, parent, [proc, done](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) return;
+        proc->deleteLater();
+        done(-1, {});
+    });
+    proc->start("nmcli", args);
 }
 
 struct ConnectionCallbackData {
@@ -996,16 +1014,20 @@ void Network::applyDnsSettings(bool enabled, const QString &providerId) {
     setDnsServers(enabled ? providerById(providerId).value("servers").toString() : QStringLiteral("—"));
     setDnsApplying(true);
 
-    auto *findProc = new QProcess(this);
-    connect(findProc, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-        [this, findProc](int exitCode, QProcess::ExitStatus) {
-            const QString out   = QString::fromUtf8(findProc->readAllStandardOutput()).trimmed();
-            const auto     parts  = out.split('|');
-            const QString name   = parts.value(0);
-            const QString device = parts.value(1);
-            findProc->deleteLater();
+    runNmcli(this, {"-t", "-f", "UUID,TYPE,DEVICE", "connection", "show", "--active"},
+        [this](int exitCode, const QByteArray &out) {
+            // Interface names cannot contain ':', so UUID:TYPE:DEVICE splits safely
+            QString uuid, device;
+            for (const QString &line : QString::fromUtf8(out).split('\n', Qt::SkipEmptyParts)) {
+                const QStringList fields = line.split(':');
+                if (fields.size() == 3 && fields[1] == "802-11-wireless") {
+                    uuid   = fields[0];
+                    device = fields[2];
+                    break;
+                }
+            }
 
-            if (exitCode != 0 || name.isEmpty() || device.isEmpty()) {
+            if (exitCode != 0 || uuid.isEmpty() || device.isEmpty()) {
                 setDnsApplyError("Couldn't find the active connection");
                 setDnsApplying(false);
                 if (m_dnsReapplyQueued) {
@@ -1015,33 +1037,30 @@ void Network::applyDnsSettings(bool enabled, const QString &providerId) {
                 return;
             }
 
-            const QString escName   = QString(name).replace("\"", "\\\"");
-            const QString escDevice = QString(device).replace("\"", "\\\"");
-            const QString reapply   = QString("(nmcli device reapply \"%1\" || nmcli connection up \"%2\")")
-                                           .arg(escDevice, escName);
-            const QString cmd = m_pendingDnsEnabled
-                ? QString("nmcli connection modify \"%1\" ipv4.ignore-auto-dns yes ipv4.dns \"%2\" && %3")
-                      .arg(escName, providerById(m_pendingDnsProviderId).value("servers").toString(), reapply)
-                : QString("nmcli connection modify \"%1\" ipv4.ignore-auto-dns no ipv4.dns \"\" && %2")
-                      .arg(escName, reapply);
+            auto finish = [this](bool ok) {
+                setDnsApplying(false);
+                if (!ok) setDnsApplyError("Failed to apply DNS settings");
+                QTimer::singleShot(0, this, [this]() { fetchNetworkInfo(); });
+                if (m_dnsReapplyQueued) {
+                    m_dnsReapplyQueued = false;
+                    applyDnsSettings(m_pendingDnsEnabled, m_pendingDnsProviderId);
+                }
+            };
 
-            auto *modProc = new QProcess(this);
-            connect(modProc, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-                [this, modProc](int exitCode, QProcess::ExitStatus) {
-                    modProc->deleteLater();
-                    setDnsApplying(false);
-                    if (exitCode != 0) setDnsApplyError("Failed to apply DNS settings");
-                    QTimer::singleShot(0, this, [this]() { fetchNetworkInfo(); });
-                    if (m_dnsReapplyQueued) {
-                        m_dnsReapplyQueued = false;
-                        applyDnsSettings(m_pendingDnsEnabled, m_pendingDnsProviderId);
-                    }
+            const QStringList modifyArgs = {
+                "connection", "modify", "uuid", uuid,
+                "ipv4.ignore-auto-dns", m_pendingDnsEnabled ? "yes" : "no",
+                "ipv4.dns", m_pendingDnsEnabled ? providerById(m_pendingDnsProviderId).value("servers").toString() : QString()
+            };
+            runNmcli(this, modifyArgs, [this, uuid, device, finish](int exitCode, const QByteArray &) {
+                if (exitCode != 0) { finish(false); return; }
+                runNmcli(this, {"device", "reapply", device}, [this, uuid, finish](int exitCode, const QByteArray &) {
+                    if (exitCode == 0) { finish(true); return; }
+                    runNmcli(this, {"connection", "up", "uuid", uuid},
+                             [finish](int exitCode, const QByteArray &) { finish(exitCode == 0); });
                 });
-            modProc->start("bash", {"-c", cmd});
+            });
         });
-    findProc->start("bash", {"-c",
-        "nmcli -t -f NAME,DEVICE,TYPE connection show --active 2>/dev/null | "
-        "awk -F: '$3==\"802-11-wireless\"{print $1\"|\"$2; exit}'"});
 }
 
 // --- Speed test ---
