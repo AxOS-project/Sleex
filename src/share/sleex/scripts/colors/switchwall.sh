@@ -62,9 +62,10 @@ is_video() {
 
 update_wallpaper_config() {
     local wallpaper_path="$1"
+    local sql_path="${wallpaper_path//\'/\'\'}"
 
     if [[ -f "$DB_CONFIG" ]]; then
-        sqlite3 "$DB_CONFIG" "UPDATE sleex_settings SET config_json = json_set(config_json, '$.wallpaperPath', '$wallpaper_path') WHERE module='background';"
+        sqlite3 "$DB_CONFIG" "UPDATE sleex_settings SET config_json = json_set(config_json, '$.wallpaperPath', '$sql_path') WHERE module='background';"
         touch "$XDG_CONFIG_HOME/sleex/.db_trigger" 2>/dev/null
         
         # Send IPC to all running quickshell instances
