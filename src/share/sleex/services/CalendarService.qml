@@ -7,7 +7,6 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 import qs
 import qs.modules.common
-import Qt.labs.platform
 import SleexUiKit.Functions
 import SleexUiKit.Appearance
 
@@ -338,20 +337,18 @@ Singleton {
     Process {
         id: khalRemoveProcess
         running: false
+        onExited: (exitCode) => {
+            if (exitCode !== 0)
+                console.warn("[CalendarService] could not delete the event, exit code", exitCode)
+            if (Config.options.dashboard.calendar.useVdirsyncer) syncProcess.running = true
+            else syncCalendars()
+        }
     }
 
     function removeItem(item) {
         root.isLoading = true
-        let taskToDelete = item['uid']
-        khalRemoveProcess.command = [
-            "sqlite3",
-            String(StandardPaths.standardLocations(StandardPaths.HomeLocation)[0]).replace("file://", "") + "/.local/share/khal/khal.db",
-            "DELETE FROM events WHERE item LIKE '%UID:" + taskToDelete + "%';"
-        ]
+        khalRemoveProcess.command = ["python3", "/usr/share/sleex/scripts/calendar/delete_event.py", item['uid']]
         khalRemoveProcess.running = true
-        // console.log("[CalendarService] removeItem command:", khalRemoveProcess.command.join(' '))
-        if (Config.options.dashboard.calendar.useVdirsyncer) syncProcess.running = true
-        else syncCalendars()
     }
 
     Process {
