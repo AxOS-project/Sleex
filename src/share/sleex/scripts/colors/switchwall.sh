@@ -82,6 +82,47 @@ update_wallpaper_config() {
     fi
 }
 
+sync_sddm_theme() {
+    local wallpaper_path="$1"
+    local sddm_base="/var/lib/axos-sddm"
+    local sddm_user_dir="$sddm_base/$USER"
+    local colors_src="$STATE_DIR/user/generated/colors.json"
+
+    # Skip quietly if the shared SDDM directory is not provisioned or writable
+    if [[ ! -d "$sddm_user_dir" && ! -w "$sddm_base" ]]; then
+        return 0
+    fi
+
+    mkdir -p "$sddm_user_dir" 2>/dev/null || return 0
+    [[ -w "$sddm_user_dir" ]] || return 0
+    chmod 755 "$sddm_user_dir" 2>/dev/null || true
+
+    # Copy colors.json atomically so sddm never reads a partial file
+    if [[ -f "$colors_src" ]]; then
+        local tmp_colors="$sddm_user_dir/.colors.json.tmp"
+        if cp -f "$colors_src" "$tmp_colors" 2>/dev/null; then
+            chmod 644 "$tmp_colors" 2>/dev/null || true
+            mv -f "$tmp_colors" "$sddm_user_dir/colors.json"
+        fi
+    fi
+
+    # Copy wallpaper atomically, keeping its extension for WallpaperDisplay
+    if [[ -n "$wallpaper_path" && -f "$wallpaper_path" ]]; then
+        local ext="${wallpaper_path##*.}"
+        ext="${ext,,}"
+        local target_wallpaper="$sddm_user_dir/wallpaper.$ext"
+        local tmp_wallpaper="$sddm_user_dir/.wallpaper.$ext.tmp"
+
+        if cp -f "$wallpaper_path" "$tmp_wallpaper" 2>/dev/null; then
+            chmod 644 "$tmp_wallpaper" 2>/dev/null || true
+            for old_wall in "$sddm_user_dir"/wallpaper.*; do
+                [[ -e "$old_wall" && "$old_wall" != "$target_wallpaper" ]] && rm -f "$old_wall"
+            done
+            mv -f "$tmp_wallpaper" "$target_wallpaper"
+        fi
+    fi
+}
+
 switch() {
     local imgpath="$1"
     local mode_flag="$2"
@@ -143,9 +184,12 @@ switch() {
     pre_process "$mode_flag"
 
     # matugen writes colors.json, which is what the shell watches - everything after it
-    # only feeds terminals, Qt/GTK and VS Code, so it runs in the background instead of
-    # holding up the moment the shell repaints
-    matugen "${matugen_args[@]}" &
+    # only feeds terminals, Qt/GTK, VS Code and SDDM, so it runs in the background
+    # instead of holding up the moment the shell repaints
+    (
+        matugen "${matugen_args[@]}"
+        sync_sddm_theme "$actual_wallpaper_path"
+    ) &
     (
         python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" > "$STATE_DIR"/user/generated/material_colors.scss
         "$SCRIPT_DIR"/applycolor.sh &
