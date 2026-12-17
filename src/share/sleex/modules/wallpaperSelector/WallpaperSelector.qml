@@ -203,7 +203,7 @@ Scope {
                                                 Unsplash.applyWallpaper(imgId, imgUrl);
                                             } else {
                                                 GlobalStates.wppselectorOpen = false
-                                                Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/colors/switchwall.sh"), Config.options.background.wallpaperSelectorPath + "/" + modelData, "&"])
+                                                Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/colors/switchwall.sh"), Wallpapers.wallpaperPath + "/" + modelData])
                                             }
                                         }
                                     }

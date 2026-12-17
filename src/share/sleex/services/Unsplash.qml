@@ -31,7 +31,8 @@ Singleton {
     function saveApiKey(key) {
         root.apiKey = key;
         var path = FileUtils.trimFileProtocol(Directories.home) + "/.local/state/sleex/user/unsplash_api_key";
-        Quickshell.execDetached(["bash", "-c", "mkdir -p $(dirname '" + path + "') && echo '" + key + "' > '" + path + "'"]);
+        var p = saveKeyProcessComponent.createObject(root, { "filePath": path, "key": key });
+        p.running = true;
     }
 
     function search(query, page) {
@@ -70,8 +71,6 @@ Singleton {
 
     function applyWallpaper(id, url) {
         root.currentlyDownloadingId = id;
-        Quickshell.execDetached(["mkdir", "-p", root.downloadPath]);
-        
         var p = downloadProcessComponent.createObject(root, {
             "dest": root.downloadPath + "/" + id + ".jpg",
             "url": url,
@@ -87,12 +86,29 @@ Singleton {
             property string url
             property string imageId
             
-            command: ["curl", "-s", "-L", "-o", dest, url]
-            onExited: {
+            command: ["curl", "-sfL", "--create-dirs", "--remove-on-error", "-o", dest, url]
+            onExited: (exitCode) => {
                 root.currentlyDownloadingId = "";
-                Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/colors/switchwall.sh"), dest, "&"])
+                if (exitCode === 0)
+                    Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/colors/switchwall.sh"), dest])
                 destroy();
             }
+        }
+    }
+
+    Component {
+        id: saveKeyProcessComponent
+        // The key goes through stdin so it never shows up in the process list
+        Process {
+            property string filePath
+            property string key
+            stdinEnabled: true
+            command: ["install", "-Dm600", "/dev/stdin", filePath]
+            onStarted: {
+                write(key + "\n");
+                stdinEnabled = false;
+            }
+            onExited: destroy()
         }
     }
 
