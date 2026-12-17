@@ -7,11 +7,14 @@ import qs.services
 import qs.modules.common
 import SleexUiKit.Widgets
 import SleexUiKit.Appearance
+import SleexUiKit.Functions
 
 ContentPage {
     // forceWidth: true
 
     property string _selectedFaceImage: ""
+    readonly property string _facePath: `/usr/share/sddm/faces/${SystemInfo.username}.face.icon`
+    readonly property string _faceStagingPath: FileUtils.trimFileProtocol(`${Directories.cache}/sleex/face.icon`)
     readonly property var dashboardAnimationKeys: ["left", "right", "up", "down"]
     readonly property var screensaverModeKeys: ["black", "aura", "shapes", "particles", "diaporama"]
 
@@ -20,10 +23,20 @@ ContentPage {
         title: "Select profile picture"
         nameFilters: ["Image files (*.png *.jpg *.jpeg *.bmp *.webp)"]
         onAccepted: {
-            _selectedFaceImage = selectedFile.toString().replace("file://", "")
-            copyProcess.command = ["bash", "-c",
-                "pkexec cp \"" + _selectedFaceImage + "\" \"/usr/share/sddm/faces/$(id -un).face.icon\""
-            ]
+            const source = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))
+            stageFaceProcess.command = ["install", "-Dm644", "--", source, _faceStagingPath]
+            stageFaceProcess.running = true
+        }
+    }
+
+    // Copied as the user first, so root never reads a path the user picked (it could be a symlink to a root-only file)
+    Process {
+        id: stageFaceProcess
+        running: false
+        onExited: (exitCode) => {
+            if (exitCode !== 0)
+                return
+            copyProcess.command = ["pkexec", "install", "-m644", "--", _faceStagingPath, _facePath]
             copyProcess.running = true
         }
     }
@@ -31,6 +44,10 @@ ContentPage {
     Process {
         id: copyProcess
         running: false
+        onExited: (exitCode) => {
+            if (exitCode === 0)
+                _selectedFaceImage = _facePath
+        }
     }
 
     Process {
@@ -732,10 +749,7 @@ ContentPage {
                     materialIconFill: false
                     mainText: "Remove"
                     onClicked: {
-                        removeProcess.command = [
-                            "pkexec", "rm", "-f",
-                            "/usr/share/sddm/faces/" + _selectedFaceImage.split("/").pop()
-                        ]
+                        removeProcess.command = ["pkexec", "rm", "-f", "--", _facePath]
                         removeProcess.running = true
                     }
                 }
