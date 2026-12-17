@@ -9,14 +9,15 @@ Singleton {
     id: root
     property var wallpaperList: []
     
-    property string wallpaperPath: Config.options.background.wallpaperSelectorPath.lenght != 0 ? Config.options.background.wallpaperSelectorPath : Directories.wallpaperPath
+    property string wallpaperPath: Config.options.background.wallpaperSelectorPath.length != 0 ? Config.options.background.wallpaperSelectorPath : Directories.wallpaperPath
 
     Process {
         id: listWallpapers
         running: true
         command: [
-            "bash", "-c",
-            "find " + root.wallpaperPath + " -type f \\( -iname '*.jpg' -o -iname '*.png' -o -iname '*.gif' -o -iname '*.webp' \\) -printf '%P\\n'"
+            "find", root.wallpaperPath, "-type", "f",
+            "(", "-iname", "*.jpg", "-o", "-iname", "*.png", "-o", "-iname", "*.gif", "-o", "-iname", "*.webp", ")",
+            "-printf", "%P\\n"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
