@@ -36,6 +36,9 @@ depends=(
   "sleex-ui-kit" "sleex-welcome-screen"
 )
 optdepends=(
+  "gnome-network-displays: Screen casting to Miracast and Chromecast displays (version 0.98 or newer)"
+  "wpa_supplicant: Miracast Wi-Fi Direct support through NetworkManager"
+  "avahi: mDNS discovery when systemd-resolved is not used"
   "hyprwayland-scanner: Wayland protocol scanner for Hyprland"
   "neofetch: Fancy system info in your terminal"
   "firefox: Web browser"

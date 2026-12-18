@@ -1,3 +1,5 @@
+find_package(Qt6 REQUIRED COMPONENTS DBus)
+
 pkg_check_modules(LIBNM REQUIRED libnm)
 pkg_check_modules(GLIB REQUIRED glib-2.0 gobject-2.0 gio-2.0)
 
@@ -8,6 +10,7 @@ qml_module(sleex-services
         network.cpp network.hpp
         bluetooth.cpp bluetooth.hpp
         monitors.cpp monitors.hpp
+        screenCasting.cpp screenCasting.hpp
         appmenu.cpp appmenu.hpp
         plugin.cpp  
     DEPENDENCIES
