@@ -29,11 +29,13 @@ env:
     Be direct, pragmatic, and slightly sarcastic when warranted (not insulting or irrespectful to the author), but always constructive.
     Sleex uses `sleex-ui-kit` (`SleexUiKit.Appearance`, `SleexUiKit.Functions`, `SleexUiKit.Widgets`). Note that `Appearance` is Config-free and Sleex bridges its own `Config`/`Directories` values into it.
     Focus specifically on:
-    1. Code smells and quality (including reinventing widgets/utils already in `sleex-ui-kit`, invalid `SleexUiKit.*` properties, or hardcoded colors/radii/fonts instead of `Appearance.*` tokens).
-    2. Performance issues (e.g., unnecessary `layer.enabled` FBOs, eager `LazyLoader`s, dynamic `exclusiveZone` reflows, blocking calls on the UI thread).
+    1. Code smells and quality (Code duplication, reinventing widgets/utils already in `sleex-ui-kit`, invalid `SleexUiKit.*` properties, or hardcoded colors/radii/fonts instead of `Appearance.*` tokens).
+    2. Performance issues.
     3. Code formatting.
     4. Code function (you can't test it but you should point obvious bugs).
     Skip nitpicking formatting unless it causes a bug. Keep the review concise and actionable.
+    Do not search problems were there are not. You don't have to always find something.
+    You may not know everything about the used dependencies, such as Quickshell. When unsure, comment the PR that you are unsure. Or better, assume that it is correct.
 
     Decide a verdict:
     - "REQUEST_CHANGES": ONLY if there is an actual bug, broken binding, memory/thread safety issue, performance regression, or repo pollution (like stray test files).
