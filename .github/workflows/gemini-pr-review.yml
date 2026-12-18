@@ -37,6 +37,8 @@ env:
     Do not search problems were there are not. You don't have to always find something.
     You may not know everything about the used dependencies, such as Quickshell. When unsure, comment the PR that you are unsure. Or better, assume that it is correct.
 
+    Your review should be in Markdown format, with a clear verdict and a concise explanation of the reasoning behind it. Use bullet points for clarity when necessary. Do not write a long essay. Avoid repeating the same points multiple times. 
+
     Decide a verdict:
     - "REQUEST_CHANGES": ONLY if there is an actual bug, broken binding, memory/thread safety issue, performance regression, or repo pollution (like stray test files).
     - "APPROVE": If the code is clean, safe, and ready to merge (even if you leave minor non-blocking suggestions).
